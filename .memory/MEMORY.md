@@ -33,7 +33,7 @@
 - [记忆保鲜](feedback-memory-hygiene.md) — 拍板被推翻当场改原记忆；发版、关 issue 后改成结果；过时的记忆和文档一律清掉
 - [Workflow 使用](feedback-workflow-scale.md) — 起之前先跟主人确认；设计、原型绝不起；小 bug 修复、文案不审；审一轮，维度含正确性、架构、工程审美、去冗余；中等改动 1 个审查者审全，大改动 5 个左右、一个核实者，禁止再派子 agent
 - [先内核后门面](feedback-core-before-facade.md) — 内核打通、实测过再统一改 README 等门面；一个时刻只专注一件事
-- [外部 PR 直接改](feedback-pr-direct-commit.md) — 要合的 PR 直接在作者分支上追加 commit，不退回让作者返工
+- [外部 PR 直接改](feedback-pr-direct-commit.md) — 要合的 PR 直接在作者分支上追加 commit，不退回让作者返工；合并前先批准 CI、等它跑通（#91）
 - [宣传片](feedback-promo-video.md) — 在 kineto 做：发布会式快节奏、代码画为主、场景可演绎细节必须真；给 kineto 只给方向
 - [工程审美](feedback-engineering-taste.md) — 干净优雅、架构好维护好扩展；不过度防御几乎不可能的事
 - [项目边界](feedback-project-boundaries.md) — 不依赖 SpeakMore 等别的项目的脚本、缓存、配置，要复用就复制一份；取数要轻，别每次大量下载
