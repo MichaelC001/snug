@@ -422,7 +422,7 @@ final class FakeWindows: WindowControl {
         return true
     }
 
-    /// 和真的一样只问窗口服务器：最小化、App 被隐藏、被 App 收起来的不在屏上，不算
+    /// 和真的一样只算屏上露着的：最小化、App 被隐藏、被 App 收起来的不算
     func windows(in area: CGRect) async -> [WindowKey: CGRect] {
         state.withLock { $0 }.filter { shown($0.value) && area.contains(CGPoint(x: $0.value.frame.midX, y: $0.value.frame.midY)) }
             .mapValues(\.frame)
