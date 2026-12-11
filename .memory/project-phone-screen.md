@@ -59,6 +59,8 @@ metadata:
 - 「打开文件」面板报成标准窗口，按 Cancel 只能用辅助功能；收进菜单栏的 App 不报窗口时唤回不出来；后台启动、没激活过的文本编辑「新建窗口」建出来不显示
 - 「新建窗口」菜单名和快捷键照抄在 `NewWindowMenuTests`，别凭 ⌘N 猜
 - **挂在窗口上的打开、存储面板**（#89，12-08 实测，macOS 27）：是窗口的 AXSheet 子元素，沙箱 App（文本编辑）由别的进程画的面板也一样；打开面板最小 882×230，辅助功能改不窄（改大会被系统记住），改它的位置无效；存储面板收起时 390×218、展开 882×448。sheet 跟着窗口上下左右居中，系统只在弹出那一刻把它挪进屏一次（推开窗口），屏比它窄就两边露出屏外；之后挪动、改大窗口，sheet 跟着重新居中、不再被挪。复现：写个窗口用信号弹出、收起 NSOpenPanel sheet，配 `--preview-screens`；文本编辑按辅助功能点菜单「Save…」、再点面板的 show more options 展开
+- **台前调度**（#91，12-10 实测，macOS 27）：侧栏里的窗口，窗口服务器（`CGWindowList`）报缩略图的框，辅助功能报真实窗口；判窗口在哪块屏、多大一律读辅助功能。侧栏缩略图另有 WindowManager 进程画的同位窗口，挪不动。`defaults write com.apple.WindowManager GloballyEnabled -bool true` 当场打开，测完 `defaults delete` 还原（默认没有这个键）；关掉后终端窗口可能退到后面，激活一下。触摸模式窗口铺满整块屏，侧栏缩略图被挤到屏外；桌面模式缩略图留在屏内。用辅助功能把侧栏里的窗口挪回主屏，它直接回到主屏的舞台，缩略图不留在原屏
+- **只动脚本自己建的窗口**：12-10 实测时 `close every Finder window` 关掉了主人一个原有的访达窗口，和 Chrome 的 `front window` 同类；按脚本记下的窗口编号操作
 
 **窗口在 Snug 之外关掉**（#14，2.4.2 修好，12-05 久无回音已关）：App 关窗当场就存下手机屏上的样子。字号存哪：Ghostty 存窗格、关了就没；终端、iTerm2 跟窗口；VS Code、Cursor 按工作区（尺寸会被重设、缩放还在）；Zed 全 App 共用、只在内存。测 VS Code 用 `code --user-data-dir <短路径>`（socket 路径超 103 字符起不来，用 `$TMPDIR`）；Electron 要先设 `AXManualAccessibility=true`
 
