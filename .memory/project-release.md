@@ -9,7 +9,7 @@ metadata:
 ---
 
 - **流程**：改 VERSION 提交 → 打带说明的同名标签推上去 → `snug release ship`；断了重跑只补没做完的那一步。命令行的约定见 [[project-cli]]
-- **Homebrew（12-13 提交，等合并）**：PR Homebrew/homebrew-cask#310683，加 `Casks/s/snug.rb`，分支在 zephyr4123/homebrew-cask 的 `snug`；不建自己的 tap。主人 12-13 审阅后已转为待审；维护者的提问由主人本人回复，不代写。官方检查与安装、卸载（Snug 开着时卸载会先正常退出，设置保留）12-13 本机实测通过，`--zap` 没跑。合并后新版本由 BrewTestBot 自动跟进（约每 3 小时查一次），发版不用多做一步；合并后再把 `brew install --cask snug` 写进 README
+- **Homebrew（12-13 收录）**：Homebrew/homebrew-cask#310683 已合并，`brew install --cask snug`；配方在官方仓库的 `Casks/s/snug.rb`，不建自己的 tap。新版本由 BrewTestBot 自动跟进（约每 3 小时查一次标签），发版不用多做一步；安装包文件名、Bundle ID、最低系统版本、设置或日志的位置一变，要去那边提 PR 改配方。改配方时维护者的提问由主人本人回复。每个标签都要有对应的 Release、不发预发布版，默认的版本检测靠这个
 - **签名公证**：个人 Developer ID Application（Team ID 29898YBGWD）。notarytool 档案名在 `.snug/machine.env`，档案在数据保护钥匙串里，`security find-generic-password` 搜不到，别据此说没有。苹果回 403「A required agreement is missing」是开发者协议待签，要主人去 developer.apple.com 签
 - **GitHub 账号**：`GH_CONFIG_DIR=~/.config/gh-zephyr4123`，推送和 gh 命令前 `gh api user --jq .login` 必须是 zephyr4123；gh 命令一律写 `-R zephyr4123/snug`（不写会挑 upstream，2.0.0 差点发到原作者仓库）。main 有分支保护（见 [[project-cli]]），管理员推送可以绕过，推送时提示「Bypassed rule violations」属正常
 - **版本号**：x.y.0 发主打功能，x.y.z 修 issue 报的问题（带一个小入口也算）
