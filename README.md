@@ -35,6 +35,7 @@
 
 | 日期 | 公告 |
 | :--- | :--- |
+| **2026‑12‑13** | 🍺 **收录于 Homebrew**：Snug 已正式收录于 macOS 常用的软件包管理器 [Homebrew](https://formulae.brew.sh/cask/snug)，终端执行 `brew install --cask snug` 即可安装，参见[下载](#download)。谨此感谢各位用户与贡献者的支持。 |
 | **2026‑12‑09** | 🆕 **新增 ToDesk**：国内常用的远控 [ToDesk](https://www.todesk.com) 现已支持，经 iPhone 真机与安卓模拟器全流程实测。屏幕随连接自动建立，屏幕与 App 资源库同 UU远程，屏幕详情中「适配远控」选 ToDesk；手机端单指滑用于平移画面，滚动改为按住约半秒再拖，参见[原生手势](#原生手势)；首次使用参见[快速上手](#quick-start)。 |
 | **2026‑12‑05** | ✨ **适配远控 · CrossDesk 1.7.8**：手机、平板屏可选「适配远控」，比例按所选远控的画面区域计算，用 CrossDesk、连连控、RustDesk 时竖屏不再上下留大片黑边，参见[添加屏幕](#添加屏幕)；同时适配 CrossDesk 1.7.8，没人连着时新建的屏幕自动登记、无需重启 CrossDesk，安卓端支持原生手势。CrossDesk 须 1.7.8 及以上。 |
 | **2026‑12‑03** | 🆕 **新增 RustDesk**：社区期待已久的开源远控 [RustDesk](https://github.com/rustdesk/rustdesk) 现已支持，**须使用自建 ID / 中继服务器**。此前未计划接入，因官方公共服务器位于海外，国内连接困难、延迟较高；此次社区提交了适配 PR，我们亦自建服务器，完成直连、中转与 4G 真机的全流程实测，体验流畅，遂正式接入。屏幕与 App 资源库同 UU远程；手机端须选「触屏模式」，拖选文字不可用，参见[原生手势](#原生手势)；搭建与实测参见[自建服务器](docs/remotes/rustdesk/self-hosted.md)，首次使用参见[快速上手](#quick-start)。谨此感谢 wenghaoping 的初版适配（#80）。 |
@@ -61,8 +62,9 @@
 | :--- | :--- | :--- |
 | **国内源** | 腾讯云 CDN 加速，中国大陆推荐 | [Snug.dmg](https://dl.zephyrxiang.com/snug/latest/Snug.dmg) |
 | **GitHub Releases** | 附更新说明、校验文件与历史版本 | [前往下载](https://github.com/zephyr4123/snug/releases/latest) |
+| **Homebrew** | 终端一行命令安装，安装包取自 GitHub Releases | `brew install --cask snug` |
 
-两个渠道的安装包完全相同。Snug 仅需安装于被控 Mac；控制端使用 UU远程、CrossDesk、连连控、RustDesk（自建服务器）或 ToDesk。
+各渠道的安装包完全相同。Snug 仅需安装于被控 Mac；控制端使用 UU远程、CrossDesk、连连控、RustDesk（自建服务器）或 ToDesk。
 
 - **更新**：启动时自动检查，一键更新，保留设置与授权；亦可在设置「通用」页手动检查或切换更新源。2.1.0 之前的版本需手动下载替换
 - **向日葵**：参见官方适配的 [Snug · 向日葵版](https://github.com/skyvense/snug-sunlogin)，支持 macOS 与 Windows

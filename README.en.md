@@ -35,6 +35,7 @@ Display and input enhancements for remote Macs<br>A dedicated screen for every d
 
 | Date | Announcement |
 | :--- | :--- |
+| **2026‑12‑13** | 🍺 **Now on Homebrew**: Snug has been accepted into [Homebrew](https://formulae.brew.sh/cask/snug), the widely used package manager for macOS. Install it from Terminal with `brew install --cask snug`; see [Download](#download). Thanks to all users and contributors for their support. |
 | **2026‑12‑09** | 🆕 **New: ToDesk**: [ToDesk](https://www.todesk.com), a remote desktop app widely used in China, is now supported, tested end to end on a real iPhone and an Android emulator. Screens are created on connection and the screens and App Library work as with UU Remote; set 「适配远控」 (Fit remote) to ToDesk in the screen's details. The phone app uses a one-finger swipe to pan its view, so scroll by holding for about half a second, then dragging; see [Native Gestures](#native-gestures). First-time setup: [Quick Start](#quick-start). |
 | **2026‑12‑05** | ✨ **Fit remote · CrossDesk 1.7.8**: phone and tablet screens can now take their proportions from the chosen remote app's picture area via 「适配远控」 (Fit remote), so portrait screens no longer show wide bars at the top and bottom with CrossDesk, AskLink, or RustDesk; see [Adding Screens](#adding-screens). CrossDesk 1.7.8 is also supported: screens created while no one is connected are registered automatically without restarting CrossDesk, and native gestures work on Android. CrossDesk 1.7.8 or later is required. |
 | **2026‑12‑03** | 🆕 **New: RustDesk**: [RustDesk](https://github.com/rustdesk/rustdesk), the long-requested open-source remote desktop app, is now supported, **with a self-hosted ID / relay server only**. It was not planned before because the official public servers are overseas, hard to reach from mainland China, and slow. A community pull request brought an adapter, and we set up our own server and tested the whole flow end to end (direct, relayed, and an iPhone on 4G); it runs smoothly, so it is now officially supported. Screens and the App Library work as with UU Remote; on the phone, choose Touch mode; selecting text by dragging is unavailable, see [Native Gestures](#native-gestures). Server setup and test results: [Self-hosted server](docs/remotes/rustdesk/self-hosted.md) (in Chinese); first-time setup: [Quick Start](#quick-start). Thanks to wenghaoping for the initial adapter (#80). |
@@ -59,8 +60,9 @@ Display and input enhancements for remote Macs<br>A dedicated screen for every d
 | :--- | :--- | :--- |
 | **China mirror** | Tencent Cloud CDN; recommended in mainland China | [Snug.dmg](https://dl.zephyrxiang.com/snug/latest/Snug.dmg) |
 | **GitHub Releases** | Release notes, checksums, and previous versions | [Go to Releases](https://github.com/zephyr4123/snug/releases/latest) |
+| **Homebrew** | One-line install from Terminal; package from GitHub Releases | `brew install --cask snug` |
 
-Identical packages from both sources. Snug runs only on the Mac being controlled; the controlling device uses UU Remote, CrossDesk, AskLink, RustDesk (self-hosted server), or ToDesk.
+Identical packages from all sources. Snug runs only on the Mac being controlled; the controlling device uses UU Remote, CrossDesk, AskLink, RustDesk (self-hosted server), or ToDesk.
 
 - **Updates**: checked at launch and installed with one click, keeping settings and permissions; manual checks and update source on the General page (「通用」) of Settings. Versions before 2.1.0 require manual replacement
 - **Sunlogin**: see the official port [Snug for Sunlogin](https://github.com/skyvense/snug-sunlogin), available for macOS and Windows
