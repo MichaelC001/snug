@@ -302,8 +302,13 @@ struct ScreenSetModeTests {
         }
         let fixed = [other(3, 0, 0), other(1, -1920, 472)]
         let now = fixed + [other(2, 1920, 0)]
-        #expect(ScreenSet.drift(was: fixed + [other(2, 0, 1552)], now: now, snug: []).moves.isEmpty)
-        #expect(ScreenSet.drift(was: fixed + [other(2, 0, 1551)], now: now, snug: []).moves == [2: CGPoint(x: 0, y: 1551)])
+        let corner = ScreenSet.drift(was: fixed + [other(2, 0, 1552)], now: now, fixed: [])
+        #expect(corner.moves.isEmpty)
+        #expect(corner.stranded == [2])
+        #expect(corner.overlapped.isEmpty)
+        let bridged = ScreenSet.drift(was: fixed + [other(2, 0, 1551)], now: now, fixed: [])
+        #expect(bridged.others == [2: CGPoint(x: 0, y: 1551)])
+        #expect(bridged.added.isEmpty)
     }
 
     @Test("主屏没能切回原来的宽度，照旧坐标摆会留缝：不能拆掉唯一能通到右屏的手机屏")
@@ -314,7 +319,22 @@ struct ScreenSetModeTests {
         let was = [screen(1, 0, 2200), screen(2, 2200, 1920)]
         let now = [screen(1, 0, 1920), screen(2, 2460, 1920)]
         let phone = CGRect(x: 1920, y: 0, width: 540, height: 931)
-        #expect(ScreenSet.drift(was: was, now: now, snug: [], added: [7: phone]).moves.isEmpty)
+        let plan = ScreenSet.drift(was: was, now: now, fixed: [], added: [7: phone])
+        #expect(plan.moves.isEmpty)
+        #expect(plan.stranded == [2])
+    }
+
+    @Test("多块物理屏同时摆回时，只要有一块会断连就整批放弃，避免留下半恢复排布")
+    func partialStrandAbortsBatch() {
+        let main = CGRect(x: 0, y: 0, width: 1920, height: 1080)
+        func other(_ id: DisplayID, _ x: CGFloat, _ y: CGFloat) -> OtherDisplay {
+            OtherDisplay(id: id, name: "屏 \(id)", mode: hp, bounds: main.offsetBy(dx: x, dy: y))
+        }
+        let was = [other(3, 0, 0), other(1, -1920, 472), other(2, 0, 1552)]
+        let now = [other(3, 0, 0), other(1, -1920, 200), other(2, 1920, 0)]
+        let plan = ScreenSet.drift(was: was, now: now, fixed: [])
+        #expect(plan.moves.isEmpty)
+        #expect(plan.stranded == [1, 2])
     }
 
     @Test("只给挡住原位的新屏换地方，多块依次往外接，避开已经在用的屏")
@@ -327,9 +347,30 @@ struct ScreenSetModeTests {
         let phone = CGRect(x: home.minX, y: 0, width: 540, height: 931)
         let fixed = phone.offsetBy(dx: home.width, dy: 0)
         let added: [DisplayID: CGRect] = [8: phone.offsetBy(dx: 540, dy: 0), 7: phone, 9: phone.offsetBy(dx: -2460, dy: 0)]
-        let plan = ScreenSet.drift(was: was, now: now, snug: [fixed], added: added)
+        let plan = ScreenSet.drift(was: was, now: now, fixed: [fixed], added: added)
+        #expect(plan.others == [2: home.origin])
+        #expect(plan.added == [7: CGPoint(x: fixed.maxX, y: 0), 8: CGPoint(x: fixed.maxX + 540, y: 0)])
         #expect(plan.moves == [2: home.origin, 7: CGPoint(x: fixed.maxX, y: 0), 8: CGPoint(x: fixed.maxX + 540, y: 0)])
-        #expect(ScreenSet.drift(was: was, now: now, snug: [phone], added: [8: phone.offsetBy(dx: 540, dy: 0)]).moves.isEmpty)
+        let blocked = ScreenSet.drift(was: was, now: now, fixed: [phone], added: [8: phone.offsetBy(dx: 540, dy: 0)])
+        #expect(blocked.moves.isEmpty)
+        #expect(blocked.overlapped == [2])
+    }
+
+    @Test("右屏回原位后，只靠被挤走右屏搭桥而悬空的新屏也一并接到最右侧，仍连着其他屏的不动")
+    func strandedNewScreenMovesAside() {
+        let main = CGRect(x: 0, y: 0, width: 1920, height: 1080)
+        let home = main.offsetBy(dx: main.width, dy: 0)
+        let pushed = main.offsetBy(dx: 0, dy: 1552)
+        let other = OtherDisplay(id: 1, name: "主屏", mode: hp, bounds: main)
+        let was = [other, OtherDisplay(id: 2, name: "右屏", mode: hp, bounds: home)]
+        let now = [other, OtherDisplay(id: 2, name: "右屏", mode: hp, bounds: pushed)]
+        let blocker = CGRect(x: home.minX, y: 0, width: 540, height: 931)
+        let hanger = CGRect(x: pushed.maxX, y: pushed.minY, width: 540, height: 931)
+        let leftWing = CGRect(x: -540, y: 0, width: 540, height: 931)
+        let plan = ScreenSet.drift(was: was, now: now, fixed: [], added: [7: blocker, 8: hanger, 9: leftWing])
+        #expect(plan.others == [2: home.origin])
+        #expect(plan.added == [7: CGPoint(x: home.maxX, y: 0), 8: CGPoint(x: home.maxX + 540, y: 0)])
+        #expect(plan.moves == [2: home.origin, 7: CGPoint(x: home.maxX, y: 0), 8: CGPoint(x: home.maxX + 540, y: 0)])
     }
 
     @Test("摆回去会和别的屏叠上的不摆：那是在给 Snug 的屏让地方；没被挪的、整体平移的（换了主屏）都不动")
@@ -340,17 +381,17 @@ struct ScreenSetModeTests {
         let was = [other(1, main), other(5, external)]
         // 外接屏被挪去左边，原处现在是 Snug 的屏
         let moved = [other(1, main), other(5, external.offsetBy(dx: -3432, dy: 0))]
-        let room = ScreenSet.drift(was: was, now: moved, snug: [CGRect(x: 1512, y: 0, width: 540, height: 950)])
+        let room = ScreenSet.drift(was: was, now: moved, fixed: [CGRect(x: 1512, y: 0, width: 540, height: 950)])
         #expect(room.moves.isEmpty)
-        #expect(room.yielded == [5])
+        #expect(room.overlapped == [5])
         // 原处空着就摆回
-        #expect(ScreenSet.drift(was: was, now: moved, snug: []).moves == [5: external.origin])
+        #expect(ScreenSet.drift(was: was, now: moved, fixed: []).moves == [5: external.origin])
         // 都没动
-        #expect(ScreenSet.drift(was: was, now: was, snug: []) == ([:], []))
+        #expect(ScreenSet.drift(was: was, now: was, fixed: []) == ScreenSet.Drift())
         // 主屏换成了外接屏：整体平移，相对位置没变
         let shifted = [other(1, main.offsetBy(dx: -1512, dy: 0)), other(5, external.offsetBy(dx: -1512, dy: 0))]
-        #expect(ScreenSet.drift(was: was, now: shifted, snug: []).moves.isEmpty)
+        #expect(ScreenSet.drift(was: was, now: shifted, fixed: []).moves.isEmpty)
         // 只剩一块别的屏，无所谓相对位置
-        #expect(ScreenSet.drift(was: [other(5, external)], now: [other(5, main)], snug: []).moves.isEmpty)
+        #expect(ScreenSet.drift(was: [other(5, external)], now: [other(5, main)], fixed: []).moves.isEmpty)
     }
 }
