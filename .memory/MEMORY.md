@@ -8,7 +8,7 @@
 - [实测坑](project-phone-screen.md) — 远控更新先跑 remote-check <家>（欠核对：UU 4.48.4、连连控 4.4.2、CrossDesk 1.7.13）；UU 推流规律、系统按组记模式、真机自测只从访达重开正式版、ColorSync、App 实测（含打开、存储面板 #89）；窗口在不在只能按编号查（#63）、收起来的窗口辅助功能够不着；辅助功能要关沙箱、合成事件进不了面板；UU、ToDesk 断开会自动锁屏，抢焦点的实测要主人在场；程序坞搬家用合成事件就能复现；Snug 屏变暗先查调光软件（#87）；台前调度判窗口框读辅助功能（#91）、只动脚本自己建的窗口
 - [命令行](project-cli.md) — snug <分组> <命令>（dev、release、ops、self）；新步骤加成分组命令、不另起脚本；生成的都在 .snug/；self link 只放软链；CI 只调门禁和打 App，新检查加进门禁，只要 Xcode
 - [发版](project-release.md) — 只走 snug release；个人 Developer ID（29898YBGWD）公证；gh 绑定 zephyr4123 并写明 -R；版本号与更新日志口径；发版后不替主人装；比较日期别用 <=、>=（27.2 测试版会崩）；测试版从 .snug/build 跑着，发版后会误报「签名不符」；12-13 已收录于 Homebrew，新版本自动跟进
-- [国内源与 README](project-domestic-mirror.md) — dl.zephyrxiang.com/snug/；看下载量（snug ops stats 自己同步日志）；证书 2027-01-12 到期；README 结构、截图规格、camo 的坑；GitHub 简介随 README 同步改
+- [国内源与 README](project-domestic-mirror.md) — dl.zephyrxiang.com/snug/；看下载量（snug ops stats 自己同步日志）；证书 2027-03-22 到期（台账在个人网站仓库）；README 结构、截图规格、camo 的坑；GitHub 简介随 README 同步改
 - [演示录制（进行中）](project-demo-recording.md) — 三块屏原画并排，正式素材和粗剪已就绪；全在 footage/（绝不进 git），主人说交接时才交给 kineto
 - [iPhone Duo 内屏比例](project-iphone-duo.md) — 2.11.1 发布（PR #73）：内屏按原生比例、外屏照常扣；#72 已回复，真机待作者验证
 - [UU远程 VIP 与别家远控](project-uu-vip.md) — 12-01 起多屏、虚拟屏纳入 VIP：对外立场以 README 为准、免费版不实测；接不接别家逐家由主人定（连连控 11-30 接入；RustDesk 12-03 随 2.14.0 发布、只支持自建服务器；ToDesk 12-09 随 2.16.0 发布；独立仓 rustdesk-snug 只进社区移植）

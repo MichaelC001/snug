@@ -1,6 +1,6 @@
 ---
 name: project-domestic-mirror
-description: 国内源 dl.zephyrxiang.com/snug/ 放安装包、应用内更新与 README 媒体；看下载量；证书 2027-01-12 到期；README 结构、截图规格、GitHub 图片代理的坑
+description: 国内源 dl.zephyrxiang.com/snug/ 放安装包、应用内更新与 README 媒体；看下载量；证书 2027-03-22 到期；README 结构、截图规格、GitHub 图片代理的坑
 metadata:
   node_type: memory
   type: project
@@ -15,7 +15,7 @@ metadata:
 - **命令**：`ship` 自动传；`mirror <版本>` 补传已公开的版本；`media <文件…>` 传媒体并打出地址。对象带 sha256 元数据，一样就跳过、不一样就拒绝
 - **CDN**：防盗链关着（GitHub 图片代理才取得到）；流量上限和费用跟 SpeakMore 共用
 - **下载量**（主人问了才查）：`snug ops stats`，口径和自测判定写在 `cli/tools/download_stats.py` 开头。一条命令跑完：先用 Snug 自己的腾讯云密钥把 CDN 访问日志同步进 `.snug/stats/`（`cli/tools/cdn_logs.py`，只下没缓存的和大小变了的，平时 7 秒），再算；不再碰 SpeakMore（11-30 改，见 [[feedback-project-boundaries]]）。报数只报 .dmg（11-19 按全部文件报过一次，多报约三成）
-- **证书**：`dl.zephyrxiang.com` 免费证书 2027-01-12 到期，续期记在 SpeakMore 的记忆里；不换，两个项目的下载一起断
+- **证书**：`dl.zephyrxiang.com` 免费证书 2027-03-22 到期（12-22 换过）。全部域名的证书台账和换法在个人网站仓库：`.memory/cert-renewal.md`、`ops/README.md`「证书续期」，那边每天巡检、21 天内到期会开 issue；不换，Snug 和 SpeakMore 的下载一起断
 - 上传用的是主账号密钥，以后可换成只能写 `snug/` 前缀的子账号密钥（未做）
 
 **README**（三种语言一起改，媒体走 `snug ops media`，正式 README 只引用国内源地址，图片不进 git）
