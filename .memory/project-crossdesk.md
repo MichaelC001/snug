@@ -1,6 +1,6 @@
 ---
 name: project-crossdesk
-description: CrossDesk 适配：2.8.0 起（PR #58 初版）；2.15.0 按 1.7.8 改成每次连接时认屏、补上安卓手势，#75 按「适配远控」修好；#62、#75 已回复关闭；#67 已回复等材料
+description: CrossDesk 适配：2.8.0 起（PR #58 初版）；2.15.0 按 1.7.8 核对；上游 12-21 已到 1.7.13，判在场的断言没变，手势、iPad 画面、自检日志句子都变了，还没核对；#67 等材料
 metadata:
   node_type: memory
   type: project
@@ -16,8 +16,16 @@ metadata:
 - 补上安卓手势：安卓端手指当左键，以前按 iOS 的发法整理，单指滑被当成长按选择，从没支持过
 - 模拟器闭环全过（认屏、重连、撤屏、安卓手势）；没测真安卓手机、iPhone 上的 1.7.8
 - 对抗性审查后：认作安卓后见到 iOS 单指滑能改回；每次连接断开手势整理清零（不等整次远程结束）；低于 1.7.8 自检不通过、不提示重连
-- 1.7.8 起手机端每次连接默认显示虚拟鼠标，点按落在箭头处，须「收起鼠标」；CrossDesk 开发分支已改回点在手指处，未发版
+- 1.7.8 手机端每次连接默认显示虚拟鼠标，点按落在箭头处，须「收起鼠标」；1.7.9 起改回点在手指处（见下）
 - 1.7.8 加了无显示器 Mac 上的「CrossDesk Virtual Display」，代码改编自 Snug 2.8.0（附 MIT 许可）；和 Snug 的屏同时存在时的表现没测
+
+**1.7.9～1.7.13 还没核对**（12-21 只读了标签源码，没连过；本机 Mac 端仍是 1.7.8-1）：
+- 判在场不受影响：「CrossDesk is sharing the desktop」断言还在，仍是有控制端才建。1.7.11 起另有一条「CrossDesk is available for remote access」，接着电源就有、和远程无关，别拿来判在场
+- 自检会误报：1.7.11 起日志没了开始、结束共享那两句（`CrossDeskLogLine` 的 `sharingBegan`、`sharingEnded`），「日志写法」报缺、「远程记录」对不上。替上来的「Inhibited system idle sleep for remote access」说的是接电源，不能当成开始共享（snug-win 是这么换的，别照抄）
+- 虚拟鼠标：1.7.9 起「绝对鼠标」点在手指处，显示着虚拟鼠标也一样，「每次收起鼠标」多半不用了
+- iPad：1.7.11 起会全屏（`iPadWindowFillsDisplay`），我们声明的上下 44 点可能多扣
+- 手势：两端手势代码大改（iOS `RemoteTouchInputView.swift`、安卓 `RemoteVideoView.java`），`CrossDeskTouch` 按 1.7.6～1.7.8 的发法写，要重新录
+- 核对前，README、已知限制里的说法照 1.7.8 留着
 
 **issue**：
 - #75（2.15.0 修好，已回复关闭）：竖屏比例原来写死 UU 的工具栏，CrossDesk 上下黑边。方案 A：各家适配层声明画面区域，每块手机、平板屏选「适配远控」（默认 UU），见 [[project-remote-adapter]]

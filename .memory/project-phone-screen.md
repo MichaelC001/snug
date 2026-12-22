@@ -8,7 +8,7 @@ metadata:
   modified: 2026-12-02T05:55:20.129Z
 ---
 
-**远控更新后先跑 `snug dev remote-check <家>`**（uu、crossdesk、asklink、rustdesk）：几秒出报告，原始材料在 `~/Library/Logs/Snug-<家>-check/`，核对项见各家 docs/remotes/<家>/README.md，核对完改该家的 `verifiedVersion`（11-30：UU 4.48.1、连连控 4.4.0；12-05：CrossDesk v1.7.8-1-20261201；12-10：RustDesk 1.5.5）。**UU 4.49.1 已出**（#69 报告人在用），本机还是 4.48.1，没核对。
+**远控更新后先跑 `snug dev remote-check <家>`**（uu、crossdesk、asklink、rustdesk、todesk）：几秒出报告，原始材料在 `~/Library/Logs/Snug-<家>-check/`，核对项见各家 docs/remotes/<家>/README.md，核对完改该家的 `verifiedVersion`（11-30：UU 4.48.1、连连控 4.4.0；12-05：CrossDesk v1.7.8-1-20261201；12-09：ToDesk 5.5.0.0；12-10：RustDesk 1.5.5）。**12-21 查过还欠的核对**：本机 UU 已是 4.48.4、连连控 4.4.2，都没核对（UU 4.49.1 也已出，#69 报告人在用）；CrossDesk 上游已到 1.7.13，改动大，见 [[project-crossdesk]]。
 
 大部分实测结论已在代码注释、`docs/architecture/how-it-works.md`、`docs/remotes/uu/README.md` 里（事件形态、两路推流、换比例要切走再切回、控制端表、2 倍门槛、互换窗口等），改代码前先读注释，别回退。这里只留仓库里没有的。
 

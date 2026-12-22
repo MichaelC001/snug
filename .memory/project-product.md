@@ -25,7 +25,7 @@ metadata:
 - **比例贴合一家远控**（12-05，#75）：每块手机、平板屏选「适配远控」，默认 UU；默认那家单独写明（Remotes.defaultFit），不借登记顺序；不按连进来的那家自动重算（连上后再换比例，远控推流不跟、要切走再切回，比例时变时不变，主人否了）。一块屏只贴合一家，常换远控就各加一块屏
 - **按机型定比例**（2.4.0）：机型库单一数据源 `Assets/device-models.json`（主人强调多次：数据不许散开）；UU 读不到控制端型号，不自动识别。搜机型数据只用搜索和抓网页，别开浏览器耗在官网 JS 页面上
 - **边界**（11-17 定稿）：给每种控制端一块合身的屏，换着用（UU 同一账号一次只让一台控制）；屏幕列表由用户自己加，程序不识别控制端。Snug 的屏都是扩展出来的
-- **其他平台移植不合进来**（PR #17）：只在 Mac 上开发、测不了也维护不了。README「社区移植」只列独立成仓的，分「官方适配」（向日葵，[[project-sunlogin-port]]）和「个人移植」；个人移植 nicocart/snug-win（#18）排第一（11-24 主人定：跟上游最快，2.8.0 当天就跟上了 CrossDesk），rizetngan/snug-for-windows 第二、mirakyux/snug-win-rust（#52）第三。表格加了「跟进至」一列，写各家跟到的 Snug 版本（各家自己的版本号仍不写）；依据看各仓 README、发布和 commit，snug-win-rust 看它的 docs/upstream-watch.md。主人提到移植版时顺手同步这一列
+- **其他平台移植不合进来**（PR #17）：只在 Mac 上开发、测不了也维护不了。README「社区移植」只列独立成仓的，分「官方适配」（向日葵，[[project-sunlogin-port]]）和「个人移植」；个人移植 nicocart/snug-win（#18）排第一（11-24 主人定：跟上游最快，2.8.0 当天就跟上了 CrossDesk），rizetngan/snug-for-windows 第二、mirakyux/snug-win-rust（#52）第三。表格加了「跟进至」一列，写各家跟到的 Snug 版本（各家自己的版本号仍不写）；依据看各仓 README、发布和 commit，snug-win-rust 看它的 docs/development/upstream-watch.md（12-21 核对：snug-win 2.16.3、snug-win-rust 2.16.4、snug-for-windows 仍 2.5.0；rustdesk-snug 整体同步到 2.12.0，之后只挑着移植，仍写 2.12.0）。主人提到移植版时顺手同步这一列
 - **不做要托管服务器的功能**（11-27 婉拒 #64「Mac 通知推到手机」：要自建中转服务器加「完全磁盘访问」）：主人：「一看到服务器说要托管的，就觉得没有必要了」「成本太高」。Snug 保持纯本地，除静态下载资源外不运营在线服务
 - **最低系统不降到 macOS 13**（PR #34）：要拆 Observation、多屏判断在 Ventura 上失效，主人：「不要为了一小部分人去大破坏」。对方独立成仓后可链进「社区移植」
 
