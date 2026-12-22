@@ -63,7 +63,7 @@
 连连控更新后，先用手机照常连一次（切到 Snug 的屏），再运行 `snug dev remote-check asklink`。
 
 - **核对项**：连连控版本（对照上次核对的版本）；主程序 `AskLink`；抓屏框架 ScreenCaptureKit 是否仍被链接；推流日志能否认出推流的开始、停止与所推的屏；Snug 连入时推流信号是否亮起
-- **判定**：位于 `RemoteAskLink` 的 `AskLinkCheck`，推流几项与 UU远程 共用（`SnugCore/Remote/CaptureCheck`），只核对此刻的 `AskLink` 进程
+- **判定**：位于 `RemoteAskLink` 的 `AskLinkCheck`，推流几项与 UU远程、ToDesk 共用（`SnugCore/Remote/CaptureCheck`），只核对此刻的 `AskLink` 进程
 - **取证材料**：`~/Library/Logs/Snug-asklink-check/`，每次覆盖：报告、推流日志、上一次远程前后 `AskLink` 的全部日志、该时段的 Snug 日志、链接情况与当前屏幕
 - **核对完成**：报告无问题且手机实测无误后，将 `AskLinkCheck.verifiedVersion` 改为新版本
 - **诊断**：`Snug --dump-remote asklink` 打印此刻的进程、窗口、按最近一小时回放的推流状态与选不到的屏

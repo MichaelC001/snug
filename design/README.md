@@ -7,8 +7,8 @@ design/
   design-tokens.json      设计令牌：字号、颜色、间距、圆角、尺寸、动效的唯一来源
   tokens-to-css.mjs       把令牌转成原型用的 CSS 变量
   prototype/
-    index.html            界面原型：Mac 上（菜单栏、设置三页、添加屏幕、屏幕详情、关于、电脑屏的小竖条与 App 资源库浮层）
-                          和 Snug 屏上（手机竖屏、手机横屏、平板横屏）
+    index.html            界面原型：Mac 上（菜单栏、设置三页、添加屏幕、屏幕详情、关于、桌面模式的小竖条与 App 资源库浮层）、
+                          Snug 屏上（手机竖屏、手机横屏、平板横屏），及置顶、屏幕设置、分辨率、适配远控各一节
     prototype.css         原型的样式，数值全部取 tokens.css 的变量
     tokens.css            生成的，不要手改
     export-assets.swift   从本机导出原型要用的 SF Symbols 和 App 图标
@@ -23,7 +23,7 @@ swift design/prototype/export-assets.swift   # 第一次，或者加了新图标
 open design/prototype/index.html
 ```
 
-右上角可以切浅色、深色。原型的状态是 2026-11-17 主人确认过的版本，界面以它为准。
+右上角可以切浅色、深色。原型随界面一起改，先改原型、确认后再改代码，界面以它为准。
 
 检查改动时用 Safari 的内核截图，别只用 Chrome 加本地服务器（Safari 直接打开本地文件时有自己的限制，比如 CSS 遮罩读不了本地图片）：
 

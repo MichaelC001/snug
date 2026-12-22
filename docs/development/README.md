@@ -26,7 +26,7 @@
 | `snug` | 入口：只做分发 |
 | `cli/commands/` | 每个分组一个文件（`dev`、`release`、`ops`、`self`），各自定义 `group_main` |
 | `cli/lib/` | 分组共用的部件，用 `use` 按需加载：`common`（常量、输出、本机配置、版本号）、`sign`（签名）、`app`（打 App）、`gate`（门禁）、`cos`（国内源） |
-| `cli/tools/` | 独立的小程序：上传国内源的 `cos.py`、统计下载量的 `download_stats.py`（含单测）；门禁用的 `package_targets.py`（读 `Package.swift`）、`redlines.py`（红线）、`docs_check.py`（文档），后两个含单测 |
+| `cli/tools/` | 独立的小程序：上传国内源的 `cos.py`、同步 CDN 访问日志的 `cdn_logs.py`、统计下载量的 `download_stats.py`、核对 README 图片的 `camo.py`；门禁用的 `package_targets.py`（读 `Package.swift`）、`redlines.py`（红线）、`docs_check.py`（文档）。除 `cos.py`、`package_targets.py` 外都有单测 |
 | `cli/lab/` | 实验台及其小工具 |
 
 - 新增分组：在入口的 `GROUP_SUMMARY` 中登记，再写 `cli/commands/<分组>.zsh`；两边对不上时门禁报错

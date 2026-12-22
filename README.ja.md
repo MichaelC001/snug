@@ -363,9 +363,9 @@ snug release ship          # リリース：ゲート → 公証 → GitHub Rele
 
 | プラットフォーム | プロジェクト | メンテナー | 同期バージョン | 備考 |
 | :--- | :--- | :--- | :--- | :--- |
-| Windows 10 / 11 | [snug-win](https://github.com/nicocart/snug-win) | [nicocart](https://github.com/nicocart) | Snug 2.8.0 | C# / .NET 10 / WPF。UU远程 と CrossDesk に対応 |
+| Windows 10 / 11 | [snug-win](https://github.com/nicocart/snug-win) | [nicocart](https://github.com/nicocart) | Snug 2.16.3 | C# / .NET 10 / WPF。UU远程、CrossDesk、AskLink、RustDesk（セルフホストサーバー）、ToDesk に対応 |
 | Windows x64 | [Snug for Windows](https://github.com/rizetngan/snug-for-windows) | [rizetngan](https://github.com/rizetngan) | Snug 2.5.0 | C# / .NET 10 / WPF。安定版リリースあり |
-| Windows x64 | [snug-win-rust](https://github.com/mirakyux/snug-win-rust) | [mirakyux](https://github.com/mirakyux) | Snug 2.7.4 | Snug と snug-win をもとに書き直し。Rust / egui。ドライバー同梱の単一 EXE |
+| Windows x64 | [snug-win-rust](https://github.com/mirakyux/snug-win-rust) | [mirakyux](https://github.com/mirakyux) | Snug 2.16.4 | Snug と snug-win をもとに書き直し。Rust / egui。ドライバー同梱の単一 EXE |
 | macOS / Windows 11 | [rustdesk-snug](https://github.com/TangSY/rustdesk-snug) | [TangSY](https://github.com/TangSY) | Snug 2.12.0 | RustDesk に対応。Swift / Rust。Windows 版は開発版で、対応版 RustDesk と仮想ディスプレイドライバーが必要 |
 
 各移植版は、それぞれの開発元が独立して開発・リリース・メンテナンスしています。このリポジトリは macOS 版のみを開発・テストしており、これらの移植版はテストしていません。問題は各リポジトリに報告してください。
@@ -397,7 +397,7 @@ Snug は無料のオープンソースです。お役に立てたなら、コー
 - [PermissionFlow](https://github.com/jaywcjlove/PermissionFlow)（MIT）：jaywcjlove（小弟调调）作、権限オンボーディングとドラッグして許可するパネル
 - [FreeDisplay](https://github.com/huberdf/FreeDisplay)（MIT）：huberdf 作、`CGVirtualDisplay` インターフェースの宣言
 - [CrossDesk](https://github.com/kunkundi/crossdesk)（GPL-3.0）：kunkundi 作、無料・オープンソースのリモートデスクトップアプリ。Snug は公開されている挙動に基づいて連携しており、そのコードは含みません
-- [RustDesk](https://github.com/rustdesk/rustdesk)（AGPL-3.0）：オープンソースのリモートデスクトップアプリ。Snug は公開されている挙動とローカルインターフェースに基づいて連携しており、そのコードは含みません
+- [RustDesk](https://github.com/rustdesk/rustdesk)（AGPL-3.0）：オープンソースのリモートデスクトップアプリ。Snug は公開されている挙動に基づいて連携しており、そのコードは含みません
 - [Snug for Sunlogin](https://github.com/skyvense/snug-sunlogin)（MIT）：向日葵公式作、Snug の向日葵対応版（macOS、Windows）
 - コミュニティの PR 作者：bubble、gencheng liu、Rongzheng Liu（#10、全画面 Space での UU远程 ウィンドウの読み取り）；yupeng（#26、ディスプレイをまたぐウィンドウをメインディスプレイ経由でルーティング；#94、画面の追加・削除時に外部ディスプレイへの到達性を維持）；李小双（#30、#36、切断直後のセッション終了と、画面削除前および再接続待ち中のポインタの画面外への移動）；LI Long（#31、マルチディスプレイのウィンドウ復元とメニューバー配置の調査）；11ze（#39、バックグラウンドのスキャンとアクセシビリティ読み取りの負荷軽減）；eltociear（#40、日本語版 README）；Nexmoe（#58、CrossDesk の初期アダプター）；rangerTao（#57、UU远程 で画面を切り替えた際の誤った切断判定の特定と修正方針；#61、コンピュータ画面のサイド切り替えの発案と初版）；wenghaoping（#80、RustDesk の初期アダプター）
 - 仮想ディスプレイの実装は [DeskPad](https://github.com/Stengo/DeskPad)、[Side Screen](https://github.com/tranvuongquocdat/SideScreen)、Chromium を参考にしています

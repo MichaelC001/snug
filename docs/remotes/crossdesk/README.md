@@ -4,6 +4,8 @@ CrossDesk 的适配器，接入方式见 [接入新的远控](../README.md)，�
 
 需要 Mac 端 CrossDesk 1.7.8 及以上（1.7.6、1.7.7 只在启动时认屏，见下文「认屏」）。手机端要选「绝对鼠标」、收起虚拟鼠标（见下文「手势」）。
 
+本篇按 1.7.8 核对。上游已发布到 1.7.13，其间的改动见下文「1.7.9 起的改动（未核对）」。
+
 | 位置 | 内容 |
 | :--- | :--- |
 | `Sources/Remotes/CrossDesk/Logic`（`RemoteCrossDesk`） | 身份与观测 `CrossDeskRemote`、日志里认的几句 `CrossDeskLogLine`、各格推哪块屏 `CrossDeskSlots`、手势整理 `CrossDeskTouch`、自检判定 `CrossDeskCheck` |
@@ -64,7 +66,7 @@ CrossDesk 的适配器，接入方式见 [接入新的远控](../README.md)，�
 **手机端要做两件事**：
 
 1. 选「绝对鼠标」：在悬浮菜单中点「相对鼠标」切换，按钮显示当前模式，选定后保留。「相对鼠标」（两端默认）只发光标位移，拿不到手指位置，Snug 不翻译，和不装 Snug 一样。iOS 上远程中途从「绝对鼠标」切到「相对鼠标」时 Snug 可能认不出，光标停住不动，切回「绝对鼠标」或重连即可（11-23 iPhone 实测）；安卓照常认出。
-2. 收起虚拟鼠标（菜单里的「收起鼠标」）。1.7.8 起每次连接默认显示一个虚拟鼠标，显示时点按、长按都落在它的箭头处，不在手指处（iOS `RemoteTouchInputView.swift` 的 `pointerPoint`，安卓 `RemoteVideoView.java` 的 `point`），Snug 拿不到手指位置，纠正不了。收起后和 1.7.7 一样落在手指处。CrossDesk 的开发分支已改回「绝对鼠标点在手指处」，还没发版。
+2. 收起虚拟鼠标（菜单里的「收起鼠标」）。1.7.8 起每次连接默认显示一个虚拟鼠标，显示时点按、长按都落在它的箭头处，不在手指处（iOS `RemoteTouchInputView.swift` 的 `pointerPoint`，安卓 `RemoteVideoView.java` 的 `point`），Snug 拿不到手指位置，纠正不了。收起后和 1.7.7 一样落在手指处。1.7.9 起改回「绝对鼠标点在手指处」（见下文「1.7.9 起的改动（未核对）」）。
 
 **iOS 的发法**（1.7.6 起没变）：
 
@@ -86,6 +88,18 @@ CrossDesk 的适配器，接入方式见 [接入新的远控](../README.md)，�
 - 认错了能改回来：认作安卓后，开头落到别处、连着 3 个挪动的不按键移动，是 iOS 的单指滑（安卓按左键前最多发落点和它附近的一个），改回 iOS 的整理，这一下照样滑起来。显示虚拟鼠标时 iOS 的点按会落在上一下滑停住的地方，可能被误认，靠这条改回。每次连接断开，整理从头认（15 秒内重连可能换了台设备）。
 - 同一点又来的移动（落点之后、左键之前那个）不算滑动开始，不会合成零长度的滑动；落点之后挪不到 10 点的移动先扣住，紧跟同一点左键按下就是点按，不先合成一段小滚动。
 - 长按选择、按住再拖做不了：安卓端长按后只发右键，不再发移动。选文字可双击选词，或用右键菜单。
+
+## 1.7.9 起的改动（未核对）
+
+2026-12-21 对照 1.7.8-1 与 1.7.9～1.7.13-4 的标签源码列出，没有连过、没有实测。核对后并入上文各节，本节删掉。
+
+| 项 | 从哪版起 | 改动 | 对 Snug 的影响 |
+| :--- | :--- | :--- | :--- |
+| 会话检测 | 1.7.11 | 「CrossDesk is sharing the desktop」断言仍在。另加一条「CrossDesk is available for remote access」，接着电源就持有，和有没有人远程无关（`screen_sharing_power.cpp`） | 判在场不受影响 |
+| 日志 | 1.7.11 | 「Requested display and system idle-sleep inhibition for screen sharing」「Released screen sharing power inhibitors」两句没了；新的「Inhibited system idle sleep for remote access」说的是接电源，不是开始共享 | 自检的「日志写法」会报缺，「远程记录」对不上；认屏用的几句还在 |
+| 虚拟鼠标 | 1.7.9 | 「绝对鼠标」下点按落在手指处，显示着虚拟鼠标也一样（iOS `pointerPoint`，安卓 `point`） | 多半不用再收起虚拟鼠标 |
+| iPad 画面 | 1.7.11 | 窗口占满整块屏时画面四边铺满（`RemoteSessionView.swift` 的 `iPadWindowFillsDisplay`） | 声明的上下 44 点可能多扣 |
+| 手势 | 1.7.9 起陆续 | 两端的手势代码大改（iOS `RemoteTouchInputView.swift`，安卓 `RemoteVideoView.java`） | `CrossDeskTouch` 按 1.7.6～1.7.8 的发法写，要重新录制核对 |
 
 ## 验证
 

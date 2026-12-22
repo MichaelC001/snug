@@ -363,9 +363,9 @@ Ports come from two kinds of developers:
 
 | Platform | Project | Maintainer | Synced to | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| Windows 10 / 11 | [snug-win](https://github.com/nicocart/snug-win) | [nicocart](https://github.com/nicocart) | Snug 2.8.0 | C# / .NET 10 / WPF; supports UU Remote and CrossDesk |
+| Windows 10 / 11 | [snug-win](https://github.com/nicocart/snug-win) | [nicocart](https://github.com/nicocart) | Snug 2.16.3 | C# / .NET 10 / WPF; supports UU Remote, CrossDesk, AskLink, RustDesk (self-hosted), and ToDesk |
 | Windows x64 | [Snug for Windows](https://github.com/rizetngan/snug-for-windows) | [rizetngan](https://github.com/rizetngan) | Snug 2.5.0 | C# / .NET 10 / WPF; stable release available |
-| Windows x64 | [snug-win-rust](https://github.com/mirakyux/snug-win-rust) | [mirakyux](https://github.com/mirakyux) | Snug 2.7.4 | Rewritten from Snug and snug-win; Rust / egui; single EXE with bundled driver |
+| Windows x64 | [snug-win-rust](https://github.com/mirakyux/snug-win-rust) | [mirakyux](https://github.com/mirakyux) | Snug 2.16.4 | Rewritten from Snug and snug-win; Rust / egui; single EXE with bundled driver |
 | macOS / Windows 11 | [rustdesk-snug](https://github.com/TangSY/rustdesk-snug) | [TangSY](https://github.com/TangSY) | Snug 2.12.0 | Adds RustDesk; Swift / Rust; Windows version in development, requires a patched RustDesk and a virtual display driver |
 
 All ports are developed, released, and maintained independently by their developers. This repository develops and tests only the macOS version and has not tested these ports; please report issues to the respective repositories.
@@ -397,7 +397,7 @@ We are equally grateful to the following projects and contributors:
 - [PermissionFlow](https://github.com/jaywcjlove/PermissionFlow) (MIT): by jaywcjlove (小弟调调), the permission onboarding and drag-to-authorize panel
 - [FreeDisplay](https://github.com/huberdf/FreeDisplay) (MIT): by huberdf, the `CGVirtualDisplay` interface declarations
 - [CrossDesk](https://github.com/kunkundi/crossdesk) (GPL-3.0): by kunkundi, a free and open-source remote desktop app; Snug interfaces with it based on its observable behavior and contains none of its code
-- [RustDesk](https://github.com/rustdesk/rustdesk) (AGPL-3.0): an open-source remote desktop app; Snug interfaces with it based on its observable behavior and local interface, and contains none of its code
+- [RustDesk](https://github.com/rustdesk/rustdesk) (AGPL-3.0): an open-source remote desktop app; Snug interfaces with it based on its observable behavior and contains none of its code
 - [Snug for Sunlogin](https://github.com/skyvense/snug-sunlogin) (MIT): by Sunlogin, the official port of Snug to Sunlogin (macOS, Windows)
 - Community PR authors: bubble, gencheng liu, and Rongzheng Liu (#10, reading UU Remote windows in full-screen Spaces); yupeng (#26, routing cross-display windows through the main display; #94, keeping external displays reachable when adding or removing screens); 李小双 (#30, #36, ending a session immediately after disconnecting and moving the pointer off a screen before removal and while waiting to reconnect); LI Long (#31, investigating multi-display window restoration and menu bar placement); 11ze (#39, reducing background scanning and Accessibility read overhead); eltociear (#40, Japanese README); Nexmoe (#58, initial CrossDesk adapter); rangerTao (#57, pinpointing false disconnects when switching screens in UU Remote, and the fix approach; #61, the idea and first version of the side switcher on computer screens); wenghaoping (#80, initial RustDesk adapter)
 - The virtual display implementation draws on [DeskPad](https://github.com/Stengo/DeskPad), [Side Screen](https://github.com/tranvuongquocdat/SideScreen), and Chromium
