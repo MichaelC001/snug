@@ -73,12 +73,20 @@ struct ScreenFitTests {
         // 17 Pro Max：956 点高，扣 62
         #expect(abs(ratio(DeviceChoice.standard.screen) - 894.0 / 440) < 1e-9)
         // 18.5:9 扣完不到 2:1：停在 2:1，不比以前短
-        #expect(ratio(DeviceScreen(width: 1440, height: 2960)) == 2)
+        #expect(abs(ratio(DeviceScreen(width: 1440, height: 2960)) - 2) < 1e-9)
         // iPhone SE 没有这一条
         #expect(ratio(DeviceScreen(width: 750, height: 1334, points: 375)) == 1334.0 / 750)
         #expect(ratio(DeviceChoice.standard.screen, .phone, .landscape) == 1320.0 / 2868)
         #expect(ratio(DeviceScreen(width: 1640, height: 2360, points: 820), .tablet) == 2360.0 / 1640)
         #expect(ratio(DeviceScreen(width: 1000, height: 2300, points: 400, usesNativeAspectRatio: true)) == 2.3)
+    }
+
+    @Test("传感器那一条算在让出的边里：和工具栏同时声明时两样都扣，画面区域也不含它")
+    func cutoutBesideToolbar() {
+        let both = RemoteViewport(phonePortrait: .init(vertical: 91), phoneCutout: 62)
+        let phone = DeviceChoice.standard.screen
+        #expect(abs(ScreenFit(device: phone, kind: .phone, orientation: .portrait, viewport: both).ratio - 803.0 / 440) < 1e-9)
+        #expect(ScreenFit.area(phone, .phone, .portrait, both) == CGSize(width: 440, height: 803))
     }
 
     @Test("平板：基准宽度按整块屏算，比例扣掉远控让出的；电脑和原生比例的机型不看画面区域")

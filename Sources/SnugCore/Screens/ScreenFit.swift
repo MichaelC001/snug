@@ -27,7 +27,7 @@ public struct ScreenFit: Hashable, Sendable, CustomStringConvertible {
     public static let step = 10
     /// 竖屏高宽比的范围：最方到正方形（折叠屏内屏扣掉远控让出的边后比这还方），最长到 3（机型库里最长的是 MIX FOLD 外屏）
     public static let portraitRatios: ClosedRange<Double> = 1...3
-    /// 手机屏比这更长的部分里才有传感器那一条（灵动岛、刘海、挖孔）：16:9、18:9 的直板机没有；折叠屏有没有、多高没量过，按没有算
+    /// 手机屏比这更长的部分里才有传感器那一条（灵动岛、刘海、挖孔）：16:9、18:9 的直板机没有，不到 2:1 的折叠屏有没有、多高没量过，也按没有算
     static let cutoutFreeRatio: Double = 2
     /// 横屏高宽比的范围：实测 0.46（手机横）到 0.695（iPad）都能用，留出余量
     public static let landscapeRatios: ClosedRange<Double> = 0.3...1
@@ -90,10 +90,17 @@ public struct ScreenFit: Hashable, Sendable, CustomStringConvertible {
         device.points.map(Double.init) ?? (kind == .tablet ? assumedTabletPoints : assumedPhonePoints)
     }
 
-    /// 这样拿着时远控让出的边（设备的点）
+    /// 这样拿着时远控让出的边（设备的点）。手机竖拿再加上顶上传感器那一条：只从屏比 2:1 长的部分里扣，
+    /// 没有这一条的手机不会多扣，声明的比实际多时也只多留一点边
     private static func insets(_ device: DeviceScreen, _ kind: DeviceKind, _ orientation: Orientation,
                                _ viewport: RemoteViewport) -> RemoteViewport.Insets {
-        followsViewport(device, kind) ? viewport.insets(kind, orientation) : .none
+        guard followsViewport(device, kind) else { return .none }
+        var insets = viewport.insets(kind, orientation)
+        if kind == .phone, orientation == .portrait {
+            let held = held(device, kind, orientation)
+            insets.vertical += min(viewport.phoneCutout, max(0, held.height - cutoutFreeRatio * held.width))
+        }
+        return insets
     }
 
     /// 手机、平板这样拿着时的宽高（设备的点）
@@ -109,17 +116,9 @@ public struct ScreenFit: Hashable, Sendable, CustomStringConvertible {
         return CGSize(width: held.width - insets.horizontal, height: held.height - insets.vertical)
     }
 
-    /// 建屏用的高宽比：画面区域的，手机竖拿再扣掉顶上传感器那一条。这一条只从比 2:1 长的部分里扣，扣完不短于 2:1：
-    /// 没有这一条的手机不会多扣，声明的比实际多时也只多留一点边
-    private static func ratio(_ device: DeviceScreen, _ kind: DeviceKind, _ orientation: Orientation, _ viewport: RemoteViewport) -> Double {
-        let ratio = areaRatio(device, kind, orientation, viewport)
-        guard kind == .phone, orientation == .portrait, followsViewport(device, kind) else { return ratio }
-        return max(min(ratio, cutoutFreeRatio), ratio - viewport.phoneCutout / points(device, kind))
-    }
-
     /// 画面区域的高宽比，和 area 数学上相等，但照 2.5 以来的运算顺序算：档位的高是宽 × 比例四舍五入，差一个 ulp 碰上 .5
-    /// 就差 1 点，按 UU 算的老屏（没选过适配远控的）因此逐位不变（UUViewportTests 拿机型库逐款对照）
-    private static func areaRatio(_ device: DeviceScreen, _ kind: DeviceKind, _ orientation: Orientation, _ viewport: RemoteViewport) -> Double {
+    /// 就差 1 点，按 UU 算的老屏（没选过适配远控的）因此逐位不变（UUViewportTests 拿机型库逐款对照；当时夹在 2:1 的三款外屏除外）
+    private static func ratio(_ device: DeviceScreen, _ kind: DeviceKind, _ orientation: Orientation, _ viewport: RemoteViewport) -> Double {
         let short = Double(device.width), long = Double(device.height), points = points(device, kind)
         let insets = insets(device, kind, orientation, viewport)
         if insets == .none { return orientation == .portrait ? long / short : short / long }

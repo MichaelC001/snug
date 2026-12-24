@@ -145,13 +145,14 @@ struct RemoteContractTests {
         #expect((0...70).contains(driver.identity.viewport.phoneCutout))
     }
 
-    @Test("按这家的画面区域，机型库每款手机、平板横竖建出的屏都能用：每一档过 2 倍门槛、不超像素上限，第一档够大、屏能上线", arguments: drivers)
-    func catalogFits(driver: any RemoteDriver) throws {
+    @Test("「适配远控」的每一项，机型库每款手机、平板横竖建出的屏都能用：每一档过 2 倍门槛、不超像素上限，第一档够大、屏能上线",
+          arguments: drivers.map { FitChoice.remote($0.identity) } + [.fullScreen])
+    func catalogFits(choice: FitChoice) throws {
         let catalog = try DeviceCatalog(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Assets/device-models.json"))
         for model in catalog.models where model.kind.isTouch {
             for orientation in Orientation.allCases {
-                let fit = ScreenFit(device: model.screen, kind: model.kind, orientation: orientation, viewport: driver.identity.viewport)
+                let fit = ScreenFit(device: model.screen, kind: model.kind, orientation: orientation, viewport: choice.viewport)
                 let cap = orientation == .portrait ? ScreenFit.portraitPixels : ScreenFit.landscapePixels
                 for width in fit.widths {
                     let size = fit.size(width: width)

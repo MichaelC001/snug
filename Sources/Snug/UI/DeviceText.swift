@@ -148,7 +148,6 @@ extension AppState {
         let isDefault = resolution(of: screen).map { $0.width(stored: screen.baseWidth) == $0.range.lowerBound } ?? true
         return isDefault ? "默认" : sizeText(of: screen)
     }
-
 }
 
 extension FitChoice {
