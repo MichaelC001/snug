@@ -58,7 +58,7 @@ struct TouchScreenPage: View {
                     LinkRow(title: "型号", value: config.device.displayName) { pages.open(.model) }
                     if ScreenPlan.adaptsToRemote(config) {
                         Divider().padding(.leading, TouchTokens.Space.margin)
-                        LinkRow(title: "适配远控", value: state.fitRemoteName(of: config)) { pages.open(.fitRemote) }
+                        LinkRow(title: "适配远控", value: state.fitRemotes.choice(for: config).title) { pages.open(.fitRemote) }
                     }
                     if state.resolution(of: config) != nil {
                         Divider().padding(.leading, TouchTokens.Space.margin)

@@ -31,10 +31,21 @@ struct ScreenPlanTests {
     func fitRemote() {
         var phone = AppConfig().screens[0]
         let fits = FitRemotes([otherRemote, fakeRemote], fallback: fakeRemote)
-        #expect(fits.remote(for: phone) == fakeRemote)
-        phone.fitRemote = otherRemote.logName
-        #expect(fits.remote(for: phone) == otherRemote)
-        #expect(fakeFits.remote(for: phone) == fakeRemote)
+        #expect(fits.choice(for: phone) == .remote(fakeRemote))
+        phone.fitRemote = FitChoice.remote(otherRemote).id
+        #expect(fits.choice(for: phone) == .remote(otherRemote))
+        #expect(fakeFits.choice(for: phone) == .remote(fakeRemote))
+    }
+
+    @Test("适配远控的「铺满整屏」：列在各家后面，不看登记了谁；横竖都按型号的原生比例，哪边都不让（#95）")
+    func fitFullScreen() {
+        #expect(fakeFits.choices == [.remote(fakeRemote), .fullScreen])
+        var phone = AppConfig().screens[0]
+        phone.fitRemote = FitChoice.fullScreen.id
+        #expect(fakeFits.choice(for: phone) == .fullScreen)
+        #expect(ScreenPlan.fit(of: phone, remotes: fakeFits).ratio == 2868.0 / 1320)
+        phone.orientation = .landscape
+        #expect(ScreenPlan.fit(of: phone, remotes: fakeFits).ratio == 1320.0 / 2868)
     }
 
     @Test("建屏时各屏按自己的适配远控算比例：同一型号，适配铺满那家的比压工具栏那家的长")

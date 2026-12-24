@@ -15,10 +15,11 @@ package enum CrossDeskRemote {
     /// 有人远程时 CrossDesk 持有的电源断言名
     package static let sharingAssertion = "CrossDesk is sharing the desktop"
     /// 画面区域（1.7.8 源码，docs/remotes/crossdesk「画面区域」）：iPhone 画面延伸到底、只让开安全区的上、左、右。
-    /// 竖拿只让开顶上灵动岛那一条，比 2:1 长的直板手机扣完仍比 2:1 长、照样夹到 2:1，等于不扣；横拿左右各约 62 点（带灵动岛的机型）。
+    /// 竖拿只让开顶上灵动岛那一条，横拿让开左右，都约 62 点（带灵动岛的机型）。
     /// iPad 不进全屏，上让状态栏 24、下让小横条 20，横竖一样。安卓、带 Home 键的 iPad、有竖向系统栏的设备让得比这少，略有黑边
     package static let viewport = RemoteViewport(phoneLandscape: .init(horizontal: 2 * 62),
-                                                 tabletPortrait: .init(vertical: 24 + 20), tabletLandscape: .init(vertical: 24 + 20))
+                                                 tabletPortrait: .init(vertical: 24 + 20), tabletLandscape: .init(vertical: 24 + 20),
+                                                 phoneCutout: 62)
     /// 每次连接时认屏：1.7.8 起空闲时屏幕变了，2 秒后重新登记（CrossDesk 应 crossdesk#200 做的），远程中建的屏这次连接选不到。
     /// 1.7.6、1.7.7 只在启动时登记，不再单独处理（见 docs/remotes/crossdesk）
     package static let identity = RemoteIdentity(logName: "CrossDesk", displayName: "CrossDesk", bundleIDs: [bundleID],

@@ -416,7 +416,7 @@ enum RenderSamples {
             panel("phone-model-adjusted-dark", dark: true, width: 660) { _, pages in pages.open(.model) },
             panel("phone-fit-remote") { _, pages in pages.open(.fitRemote) },
             panel("phone-fit-remote-dark", dark: true) { s, pages in
-                s.config.screens[0].fitRemote = s.remotes.last?.logName
+                s.config.screens[0].fitRemote = FitChoice.fullScreen.id
                 pages.open(.fitRemote)
             },
             panel("phone-resolution") { _, pages in pages.open(.resolution) },

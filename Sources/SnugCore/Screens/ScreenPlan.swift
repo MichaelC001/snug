@@ -8,7 +8,7 @@
 //   连上后再建、再设主屏都晚了。屏连接前就在、已经是主屏，每次连接才直接进去（11-18 实测，issue #28）
 // - 换手接管落在重连等待期之内，算同一次远程，屏不撤不建（V12）
 // - 程序不识别控制端：每块屏用什么比例、什么模式，只取决于用户的设置，同样的设置每次结果都一样。
-//   比例按用户给这块屏选的远控（适配远控）的画面区域算，没选过按 App 写明的那家（FitRemotes）
+//   比例按用户给这块屏选的「适配远控」的画面区域算，没选过按 App 写明的那家（FitRemotes）
 // - 类别到模式的映射只在这里：每块屏的模式按它的开关，没拨过手机、平板是触摸，电脑是桌面
 import Foundation
 
@@ -36,15 +36,15 @@ public enum ScreenPlan {
                           serials: screen.serials, maxPixels: portrait ? ScreenFit.portraitPixels : ScreenFit.landscapePixels)
     }
 
-    /// 配置里的一项 → 比例和档位（带上选的分辨率，按适配的那家远控）
+    /// 配置里的一项 → 比例和档位（带上选的分辨率，按「适配远控」选的那一项）
     public static func fit(of screen: ScreenConfig, remotes: FitRemotes) -> ScreenFit {
         ScreenFit(device: screen.device.screen, kind: screen.device.kind, orientation: screen.orientation,
-                  viewport: remotes.remote(for: screen).viewport, width: screen.baseWidth)
+                  viewport: remotes.choice(for: screen).viewport, width: screen.baseWidth)
     }
 
     /// 这块屏的分辨率范围（手机、平板才有），和建屏用同一个画面区域
     public static func resolution(of screen: ScreenConfig, remotes: FitRemotes) -> ScreenResolution? {
-        ScreenResolution(device: screen.device, orientation: screen.orientation, viewport: remotes.remote(for: screen).viewport)
+        ScreenResolution(device: screen.device, orientation: screen.orientation, viewport: remotes.choice(for: screen).viewport)
     }
 
     /// 比例跟不跟适配远控走（ScreenFit.followsViewport）。界面上只给跟的屏这一项

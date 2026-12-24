@@ -141,6 +141,8 @@ struct RemoteContractTests {
             #expect(insets.horizontal >= 0 && insets.vertical >= 0, "\(kind) \(orientation)")
             #expect(size.width - insets.horizontal > size.width / 2 && size.height - insets.vertical > size.height / 2, "\(kind) \(orientation)")
         }
+        // 传感器那一条：现有机型都不到 70 点（灵动岛 62）
+        #expect((0...70).contains(driver.identity.viewport.phoneCutout))
     }
 
     @Test("按这家的画面区域，机型库每款手机、平板横竖建出的屏都能用：每一档过 2 倍门槛、不超像素上限，第一档够大、屏能上线", arguments: drivers)
@@ -167,6 +169,8 @@ struct RemoteContractTests {
     func identities() {
         let names = drivers.map { $0.identity.logName.lowercased() }
         #expect(Set(names).count == names.count)
+        // 「适配远控」里和各家并排的「铺满整屏」存在同一个字段里，不能重名
+        #expect(!drivers.contains { $0.identity.logName == FitChoice.fullScreen.id })
         for driver in drivers {
             #expect(!driver.identity.logName.isEmpty && !driver.identity.logName.contains(" "))
             #expect(!driver.identity.displayName.isEmpty)

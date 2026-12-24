@@ -12,8 +12,9 @@ package enum AskLinkRemote {
     /// 一路流同时登记画面和声音输出（2026-11-30）
     package static let capture = CaptureSource(process: process, audio: .noSeparateStream)
 
-    /// 画面区域：铺满整块屏（12-05 安卓模拟器实测，会话中状态栏、导航栏都藏起来，横竖都撑满宽或高；iOS 未测）
-    package static let viewport = RemoteViewport.fullScreen
+    /// 画面区域：铺满整块屏（12-05 安卓模拟器实测，会话中状态栏、导航栏都藏起来，横竖都撑满宽或高）。
+    /// 那台模拟器没有挖孔，iOS 未测：竖拿让不让开顶上传感器那一条不知道，先按让开算，猜错也只是上下留一点边、不会左右留边
+    package static let viewport = RemoteViewport(phoneCutout: 62)
 
     /// 连上时先推主屏：设为主屏的那块每次连接即进入，它在控制端的屏幕列表里是 Monitor0。
     /// 每次连接时列一次屏：连上后才建的屏这次选不到，断开重连才有。

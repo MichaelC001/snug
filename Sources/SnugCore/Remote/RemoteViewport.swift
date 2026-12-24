@@ -20,12 +20,17 @@ public struct RemoteViewport: Hashable, Sendable {
     public var phoneLandscape: Insets
     public var tabletPortrait: Insets
     public var tabletLandscape: Insets
+    /// 手机竖拿时顶上让开的传感器那一条（灵动岛、刘海、挖孔；设备的点），和 phonePortrait 分开记：工具栏哪台手机上都有，
+    /// 这一条只有全面屏才有，所以只从比 2:1 长的部分里扣（ScreenFit）
+    public var phoneCutout: Double
 
-    public init(phonePortrait: Insets = .none, phoneLandscape: Insets = .none, tabletPortrait: Insets = .none, tabletLandscape: Insets = .none) {
+    public init(phonePortrait: Insets = .none, phoneLandscape: Insets = .none, tabletPortrait: Insets = .none, tabletLandscape: Insets = .none,
+                phoneCutout: Double = 0) {
         self.phonePortrait = phonePortrait
         self.phoneLandscape = phoneLandscape
         self.tabletPortrait = tabletPortrait
         self.tabletLandscape = tabletLandscape
+        self.phoneCutout = phoneCutout
     }
 
     /// 铺满整块屏，哪边都不让

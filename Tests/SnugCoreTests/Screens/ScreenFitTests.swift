@@ -23,11 +23,13 @@ struct ScreenFitTests {
         }
     }
 
-    @Test("竖屏的像素上限框住所有比例：最宽一档 × 最长比例的 2 倍")
+    @Test("竖屏的像素上限不变（屏幕身份跟着它）：不超过 2:1 的最宽到 1080，更长的按高收窄")
     func maxPixels() {
         #expect(ScreenFit.portraitPixels == CGSize(width: 2160, height: 4320))
-        let longest = ScreenFit(ratio: 2)
-        #expect(longest.size(width: 1080).height * 2 == ScreenFit.portraitPixels.height)
+        #expect(ScreenFit(ratio: 2).widths.last == 1080)
+        #expect(ScreenFit(ratio: 2).size(width: 1080).height * 2 == ScreenFit.portraitPixels.height)
+        #expect(ScreenFit(ratio: 2868.0 / 1320).widths.last == 990)
+        #expect(ScreenFit(ratio: 3).widths.last == 720)
     }
 
     @Test("比例 = 手机屏幕的高宽比扣掉远控让出的上下共 182 点；不知道逻辑宽度按 400 点估")
@@ -41,14 +43,42 @@ struct ScreenFitTests {
         #expect(phone(DeviceScreen(width: 9, height: 20)) == android)
     }
 
-    @Test("#75：同一台手机，比例按适配远控的画面区域算：让出边的扣掉，铺满的按整块屏（再夹到 2）")
+    @Test("#75：同一台手机，比例按适配远控的画面区域算：让出边的扣掉，铺满的按整块屏")
     func viewport() {
         let iPhoneAir = DeviceScreen(width: 1260, height: 2736, points: 420)
         let toolbar = ScreenFit(device: iPhoneAir, kind: .phone, orientation: .portrait, viewport: toolbarViewport)
         let fullScreen = ScreenFit(device: iPhoneAir, kind: .phone, orientation: .portrait, viewport: .fullScreen)
         #expect(abs(toolbar.ratio - 730.0 / 420) < 1e-9)
-        #expect(fullScreen.ratio == 2)
+        #expect(fullScreen.ratio == 2736.0 / 1260)
         #expect(toolbar.baseWidth == fullScreen.baseWidth)
+    }
+
+    @Test("#95：17 Pro Max 竖拿铺满整屏，「最清晰」一档 660×1434 点，2 倍正好是屏幕的 1320×2868")
+    func nativePortrait() throws {
+        let fit = ScreenFit(device: DeviceChoice.standard.screen, kind: .phone, orientation: .portrait, viewport: .fullScreen, width: 660)
+        #expect(fit.size(width: fit.baseWidth) == CGSize(width: 660, height: 1434))
+        let resolution = try #require(ScreenResolution(device: .standard, orientation: .portrait, viewport: .fullScreen))
+        #expect(resolution.sharpest == 660)
+        #expect(resolution.range == 540...990)
+        // 上限放开前选过更宽的，夹到这一档的头
+        #expect(ScreenFit(device: DeviceChoice.standard.screen, kind: .phone, orientation: .portrait, viewport: .fullScreen, width: 1080).baseWidth == 990)
+    }
+
+    @Test("竖拿让开顶上传感器那一条：只从比 2:1 长的部分里扣，不长于 2:1 的手机、平板、横拿、原生比例的机型都不扣")
+    func portraitCutout() {
+        let cutout = RemoteViewport(phoneCutout: 62)
+        func ratio(_ screen: DeviceScreen, _ kind: DeviceKind = .phone, _ orientation: Orientation = .portrait) -> Double {
+            ScreenFit(device: screen, kind: kind, orientation: orientation, viewport: cutout).ratio
+        }
+        // 17 Pro Max：956 点高，扣 62
+        #expect(abs(ratio(DeviceChoice.standard.screen) - 894.0 / 440) < 1e-9)
+        // 18.5:9 扣完不到 2:1：停在 2:1，不比以前短
+        #expect(ratio(DeviceScreen(width: 1440, height: 2960)) == 2)
+        // iPhone SE 没有这一条
+        #expect(ratio(DeviceScreen(width: 750, height: 1334, points: 375)) == 1334.0 / 750)
+        #expect(ratio(DeviceChoice.standard.screen, .phone, .landscape) == 1320.0 / 2868)
+        #expect(ratio(DeviceScreen(width: 1640, height: 2360, points: 820), .tablet) == 2360.0 / 1640)
+        #expect(ratio(DeviceScreen(width: 1000, height: 2300, points: 400, usesNativeAspectRatio: true)) == 2.3)
     }
 
     @Test("平板：基准宽度按整块屏算，比例扣掉远控让出的；电脑和原生比例的机型不看画面区域")
@@ -78,19 +108,19 @@ struct ScreenFitTests {
         #expect(iPhone8.widths.last == 1080)
     }
 
-    @Test("比例夹在 1 到 2：折叠屏内屏扣完比正方形还方按正方形（基准 800×800）；太长的按 2")
+    @Test("比例夹在 1 到 3：折叠屏内屏扣完比正方形还方按正方形（基准 800×800）；太长的按 3")
     func clamped() {
         let fold = phone(DeviceScreen(width: 1856, height: 2160))
         #expect(fold.ratio == 1)
         #expect(fold.size(width: fold.baseWidth) == CGSize(width: 800, height: 800))
-        let tall = phone(DeviceScreen(width: 9, height: 30))
-        #expect(tall.ratio == 2)
-        #expect(tall.size(width: 540) == CGSize(width: 540, height: 1080))
+        let tall = phone(DeviceScreen(width: 9, height: 36))
+        #expect(tall.ratio == 3)
+        #expect(tall.size(width: 540) == CGSize(width: 540, height: 1620))
     }
 
     @Test("竖屏手机任何比例的每一档都宽 ≥ 540、高 ≥ 800，也都在像素上限里")
     func everyStepIsHiDPI() {
-        for r in stride(from: 0.8, through: 2.4, by: 0.01) {
+        for r in stride(from: 0.8, through: 3.2, by: 0.01) {
             let f = ScreenFit(ratio: r)
             #expect(!f.widths.isEmpty)
             for width in f.widths {
@@ -104,7 +134,7 @@ struct ScreenFitTests {
     @Test("别的屏任何比例、任何想要的宽度：每一档都过 2 倍门槛（长边 ≥ 800、短边 ≥ 525），都在这个方向的像素上限里，最宽到基准的 2 倍",
           arguments: Orientation.allCases)
     func everyStepIsHiDPIElsewhere(orientation: Orientation) {
-        let ratios = orientation == .portrait ? stride(from: 0.9, through: 2.1, by: 0.01) : stride(from: 0.25, through: 1.05, by: 0.01)
+        let ratios = orientation == .portrait ? stride(from: 0.9, through: 3.1, by: 0.01) : stride(from: 0.25, through: 1.05, by: 0.01)
         let pixels = orientation == .portrait ? ScreenFit.portraitPixels : ScreenFit.landscapePixels
         for r in ratios {
             for wanted in [nil, 300, 661, 952, 1470, 2560, 5000] as [Int?] {

@@ -149,8 +149,16 @@ extension AppState {
         return isDefault ? "默认" : sizeText(of: screen)
     }
 
-    /// 适配远控的名字（界面名）
-    func fitRemoteName(of screen: ScreenConfig) -> String { fitRemotes.remote(for: screen).displayName }
+}
+
+extension FitChoice {
+    /// 「适配远控」里这一项的名字
+    var title: String {
+        switch self {
+        case .remote(let remote): remote.displayName
+        case .fullScreen: "铺满整屏"
+        }
+    }
 }
 
 extension ScreenResolution {

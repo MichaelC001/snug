@@ -38,10 +38,10 @@ extension AppController: AppIntents {
         editScreen(id, "型号 → \(device.title)（\(fit(screen, after: change))）\(reset)", change)
     }
 
-    func setScreenFitRemote(_ id: ScreenID, _ remote: RemoteIdentity) {
-        guard let screen = state.screen(id), state.fitRemotes.remote(for: screen) != remote else { return }
-        let change: (inout ScreenConfig) -> Void = { $0.fitRemote = remote.logName }
-        editScreen(id, "适配远控 → \(remote.displayName)（\(fit(screen, after: change))）", change)
+    func setScreenFitRemote(_ id: ScreenID, _ choice: FitChoice) {
+        guard let screen = state.screen(id), state.fitRemotes.choice(for: screen) != choice else { return }
+        let change: (inout ScreenConfig) -> Void = { $0.fitRemote = choice.id }
+        editScreen(id, "适配远控 → \(choice.title)（\(fit(screen, after: change))）", change)
     }
 
     func setScreenResolution(_ id: ScreenID, _ width: Int?) {
@@ -261,7 +261,7 @@ final class ScreenIntents: TouchIntents {
     func putBack() { desks.putBack(on: id) }
     func zoom(by delta: Int) { desks.zoom(by: delta, on: id) }
     func setDevice(_ device: DeviceChoice) { app.setScreenDevice(id, device) }
-    func setFitRemote(_ remote: RemoteIdentity) { app.setScreenFitRemote(id, remote) }
+    func setFitRemote(_ choice: FitChoice) { app.setScreenFitRemote(id, choice) }
     func setResolution(_ width: Int?) { app.setScreenResolution(id, width) }
     func setBehavior(_ behavior: ScreenBehavior) { app.setScreenBehavior(id, behavior) }
     func dismissScreen() { desks.dismissScreen(id) }

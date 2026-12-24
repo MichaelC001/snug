@@ -1,6 +1,6 @@
 // 屏幕适配：屏的比例跟着型号、方向和类别走，宽度跟着屏上的窗口走（docs/architecture/how-it-works.md「屏幕适配」）。
 // 比例：把型号的屏幕按这块屏的方向摆好，扣掉远控在这台设备上让出的边（RemoteViewport）。让多少各家不同、由适配层声明，
-// 每块屏按用户在「适配远控」里选的那家算（ScreenPlan.fit）。建屏早于知道是哪家来连，所以由用户选、不靠识别：
+// 每块屏按用户在「适配远控」里选的那一项算（ScreenPlan.fit），也可以选铺满整屏、哪边都不让。建屏早于知道是哪家来连，所以由用户选、不靠识别：
 // - 手机、平板：远控把画面等比缩放、居中铺进让完的区域，比例和它一样就铺满（UU 手机竖屏上下压着工具栏，17 Pro Max 上是 540×950）
 // - iPhone Duo 内屏：原生比例就铺满（#72 用户实测，电脑模式 2670×1878 铺满），机型库标了 usesNativeAspectRatio 的手机横竖都不扣
 // - 电脑：不分远控。全屏时等比缩小、四周留黑边，不挡东西；有刘海的 MacBook 扣掉顶上那一条（Mac 上的全屏窗口都由系统避开刘海），
@@ -25,12 +25,13 @@ public struct ScreenFit: Hashable, Sendable, CustomStringConvertible {
     public static let minPhoneWidth = 540
     /// 相邻两档差 10 点：装下窗口后最多多缩 2%
     public static let step = 10
-    /// 竖屏高宽比的范围：最方到正方形（折叠屏内屏扣掉远控让出的边后比这还方），最长到 2（像素上限按它定）。
-    /// 有的适配层竖拿声明不扣，依赖这个上限：扣完仍比 2 长的照样夹到 2（见各家适配说明的「画面区域」）
-    public static let portraitRatios: ClosedRange<Double> = 1...2
+    /// 竖屏高宽比的范围：最方到正方形（折叠屏内屏扣掉远控让出的边后比这还方），最长到 3（机型库里最长的是 MIX FOLD 外屏）
+    public static let portraitRatios: ClosedRange<Double> = 1...3
+    /// 手机屏比这更长的部分里才有传感器那一条（灵动岛、刘海、挖孔）：16:9、18:9 的直板机没有；折叠屏有没有、多高没量过，按没有算
+    static let cutoutFreeRatio: Double = 2
     /// 横屏高宽比的范围：实测 0.46（手机横）到 0.695（iPad）都能用，留出余量
     public static let landscapeRatios: ClosedRange<Double> = 0.3...1
-    /// 像素上限：竖屏框住 1080 宽、比例 2 的最宽一档（和 2.5 以前一样，换比例时屏幕身份不变、不多出 ICC 文件）；
+    /// 像素上限：竖屏框住 1080 宽、比例 2 的最宽一档（和 2.5 以前一样，换比例时屏幕身份不变、不多出 ICC 文件），更长的屏最宽一档按高收窄；
     /// 横屏框得住 6K 的 3008×1692 的 2 倍（V5：新身份当场上线）
     public static let portraitPixels = CGSize(width: 2160, height: 4320)
     public static let landscapePixels = CGSize(width: 6144, height: 3840)
@@ -108,9 +109,17 @@ public struct ScreenFit: Hashable, Sendable, CustomStringConvertible {
         return CGSize(width: held.width - insets.horizontal, height: held.height - insets.vertical)
     }
 
+    /// 建屏用的高宽比：画面区域的，手机竖拿再扣掉顶上传感器那一条。这一条只从比 2:1 长的部分里扣，扣完不短于 2:1：
+    /// 没有这一条的手机不会多扣，声明的比实际多时也只多留一点边
+    private static func ratio(_ device: DeviceScreen, _ kind: DeviceKind, _ orientation: Orientation, _ viewport: RemoteViewport) -> Double {
+        let ratio = areaRatio(device, kind, orientation, viewport)
+        guard kind == .phone, orientation == .portrait, followsViewport(device, kind) else { return ratio }
+        return max(min(ratio, cutoutFreeRatio), ratio - viewport.phoneCutout / points(device, kind))
+    }
+
     /// 画面区域的高宽比，和 area 数学上相等，但照 2.5 以来的运算顺序算：档位的高是宽 × 比例四舍五入，差一个 ulp 碰上 .5
     /// 就差 1 点，按 UU 算的老屏（没选过适配远控的）因此逐位不变（UUViewportTests 拿机型库逐款对照）
-    private static func ratio(_ device: DeviceScreen, _ kind: DeviceKind, _ orientation: Orientation, _ viewport: RemoteViewport) -> Double {
+    private static func areaRatio(_ device: DeviceScreen, _ kind: DeviceKind, _ orientation: Orientation, _ viewport: RemoteViewport) -> Double {
         let short = Double(device.width), long = Double(device.height), points = points(device, kind)
         let insets = insets(device, kind, orientation, viewport)
         if insets == .none { return orientation == .portrait ? long / short : short / long }
@@ -119,12 +128,14 @@ public struct ScreenFit: Hashable, Sendable, CustomStringConvertible {
             : (points - insets.vertical) / (long * points / short - insets.horizontal)
     }
 
-    /// 手机竖屏：默认档是 2.5 以前的算法，一点不变；chosen 是用户选的基准宽度，夹在默认档到 1080 之间
+    /// 手机竖屏：默认档是 2.5 以前的算法，一点不变；chosen 是用户选的基准宽度，夹在默认档到最宽一档之间
     init(ratio: Double, chosen: Int? = nil) {
         let ratio = ratio.clamped(to: Self.portraitRatios)
         self.ratio = ratio
         // 矮的屏 540 宽时高不到 800，没有 2 倍：基准加宽到够高的最窄一档（比例不小于 1，800 宽一定够）
-        let maxWidth = Int(Self.portraitPixels.width) / 2
+        let limit = Self.widthLimit(ratio, in: Self.portraitPixels)
+        // 落在档位上：选的宽度夹到头时就是最宽一档
+        let maxWidth = limit - (limit - Self.minPhoneWidth) % Self.step
         let all = stride(from: Self.minPhoneWidth, through: maxWidth, by: Self.step)
         let standard = all.first { (Double($0) * ratio).rounded() >= Double(Self.minLongSide) } ?? maxWidth
         baseWidth = (chosen ?? standard).clamped(to: standard...maxWidth)
@@ -137,8 +148,7 @@ public struct ScreenFit: Hashable, Sendable, CustomStringConvertible {
         let ratio = ratio.clamped(to: orientation == .portrait ? Self.portraitRatios : Self.landscapeRatios)
         self.ratio = ratio
         let pixels = orientation == .portrait ? Self.portraitPixels : Self.landscapePixels
-        // 像素上限给的最宽一档：宽、高的 2 倍都要框得住
-        let limit = Int(min(pixels.width / 2, (pixels.height / 2 / ratio).rounded(.down)))
+        let limit = Self.widthLimit(ratio, in: pixels)
         // 2 倍门槛：竖屏宽 ≥ 525、高 ≥ 800，横屏宽 ≥ 800、高 ≥ 525（高 = 宽 × 比例，四舍五入）
         let (minWidth, minHeight) = orientation == .portrait ? (Self.minShortSide, Self.minLongSide) : (Self.minLongSide, Self.minShortSide)
         let threshold = max(minWidth, Int(((Double(minHeight) - 0.5) / ratio).rounded(.up)))
@@ -148,6 +158,11 @@ public struct ScreenFit: Hashable, Sendable, CustomStringConvertible {
         let base = (chosen ?? standard).clamped(to: standard...top)
         baseWidth = base
         widths = Self.ladder(from: base, through: min(base * 2, limit))
+    }
+
+    /// 像素上限给的最宽一档：宽、高的 2 倍都要框得住
+    private static func widthLimit(_ ratio: Double, in pixels: CGSize) -> Int {
+        Int(min(pixels.width / 2, (pixels.height / 2 / ratio).rounded(.down)))
     }
 
     /// 登记的档位：从 from 起每 10 点一档，到 through 为止。恰好是另一档 2 倍少 1 点的那档不登记：
