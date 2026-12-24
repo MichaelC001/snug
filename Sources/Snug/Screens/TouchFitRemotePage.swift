@@ -17,7 +17,7 @@ struct TouchFitRemotePage: View {
                 if let config = state.screen(screen) {
                     VStack(alignment: .leading, spacing: TouchTokens.Space.s) {
                         list(current: state.fitRemotes.choice(for: config))
-                        Footnote("比例贴合所选远控的画面区域，用它连接时黑边最少。仍有黑边时选「铺满整屏」，按机型的完整屏幕，不留边")
+                        Footnote("比例贴合所选远控的画面区域，用它连接时黑边最少。远控的工具栏隐藏后可选「铺满整屏」，未隐藏时工具栏会挡住一部分屏幕")
                     }
                     .readableColumn()
                 }

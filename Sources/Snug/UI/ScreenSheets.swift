@@ -164,7 +164,7 @@ struct ScreenDetailSheet: View {
                             .fixedSize()
                         } label: {
                             Text("适配远控")
-                            Text("比例贴合其画面区域；仍有黑边时选「铺满整屏」")
+                            Text("比例贴合其画面区域；工具栏隐藏后可选「铺满整屏」")
                         }
                     }
                     // 手机、平板才有：电脑屏照搬电脑自己的分辨率

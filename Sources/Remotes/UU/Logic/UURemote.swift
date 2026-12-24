@@ -10,7 +10,8 @@ package enum UURemote {
     /// 抓屏的也是 UURemoteServer；声音另起一路，挂在主屏上（2026-11-23 实测）
     package static let capture = CaptureSource(process: serverProcess, audio: .separateStream)
 
-    /// 画面区域（docs/remotes/uu「身份」）：手机竖拿上下各压 91 点工具栏（17 Pro Max 实测约 89，取 91 正好是真机调好的 540×950，余 2 点）；
+    /// 画面区域（docs/remotes/uu「身份」）：画面居中铺在整块手机屏上，工具栏盖在上面。竖拿工具栏在底部（17 Pro Max 实测 88 点），
+    /// 画面居中，上面也得让出同样一条，上下各 91（正好是真机调好的 540×950）。工具栏在 UU 里能设成隐藏，隐藏后用「铺满整屏」；
     /// 横拿右边工具栏约 82、左边灵动岛那侧暗带约 72（V6 实测粗估）；平板不压（iPad 第 10 代实测）
     package static let viewport = RemoteViewport(phonePortrait: .init(vertical: 2 * 91), phoneLandscape: .init(horizontal: 82 + 72))
 

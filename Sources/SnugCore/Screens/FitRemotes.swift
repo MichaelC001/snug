@@ -5,7 +5,8 @@
 public enum FitChoice: Equatable, Identifiable, Sendable {
     /// 贴合这一家的画面区域
     case remote(RemoteIdentity)
-    /// 铺满整屏：按型号的原生比例，不给任何一家留边。远控的工具栏收起了、改了版，或用的是没接入的远控时选它（#95）
+    /// 铺满整屏：按型号的原生比例，不给任何一家留边。远控的工具栏隐藏了，或用的是没接入的远控时选它（#95）；
+    /// 工具栏还在时会挡住一部分屏，所以不当默认
     case fullScreen
 
     /// 存进配置的值（ScreenConfig.fitRemote）：远控是它的日志名，契约测试守着各家不和「铺满整屏」重名
