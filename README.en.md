@@ -122,7 +122,7 @@ Up to 4 screens, each switched on or off independently; screens switched off are
 | :--- | :--- |
 | Device | Phone, tablet, or computer; determines proportions and the default mode |
 | Model | 785 phones and 46 tablets across 19 brands built in, plus 13 Macs and 9 common computer resolutions; custom aspect ratios (e.g. 9×20) or resolutions (e.g. 1920×1080) also supported. Changes take effect immediately, no reconnection required |
-| Fit remote | Phone and tablet screens take their proportions from the chosen remote app's picture area (toolbars and safe areas differ by app), keeping black bars to a minimum when connecting with that app; UU Remote by default, changed after adding in the screen's details or the on-screen Screen Settings, taking effect immediately |
+| Fit remote | Phone and tablet screens take their proportions from the chosen remote app's picture area (toolbars and safe areas differ by app), keeping black bars to a minimum when connecting with that app; UU Remote by default, changed after adding in the screen's details or the on-screen Screen Settings, taking effect immediately. With 「自动隐藏工具栏」 (Auto-hide toolbar) in UU Remote set to 「全局隐藏」 (Hide everywhere), choose 「铺满整屏」 (Fill the screen) to use the model's full screen with no black bars |
 | Orientation | Portrait or landscape, chosen when the screen is added; for both orientations, one screen each, with the other orientation added in one click from the screen's details |
 | Name | Shown in the remote app's screen list for easy identification |
 | Mode | Touch or desktop, switchable at any time; see [Two Modes](#modes) |
