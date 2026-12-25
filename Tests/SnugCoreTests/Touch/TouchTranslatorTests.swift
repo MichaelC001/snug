@@ -184,6 +184,27 @@ struct TouchTranslatorTests {
         #expect(!t.isCoasting)
     }
 
+    @Test("提前收场：滚到一半补结束、不带惯性，惯性走到一半补惯性结束；收完再收什么都没有")
+    func finish() {
+        var t = TouchTranslator()
+        _ = t.handle(input(.press, 100, 300, 0), in: phone)
+        for i in 1...5 { _ = t.handle(input(.drag, 100, 300 + 20 * Double(i), 0.02 * Double(i)), in: phone) }
+        var end = scrolls(TouchResponse(passOriginal: true, commands: t.finish()))
+        #expect(end.map(\.phase) == [.ended] && end.map(\.momentum) == [.none])
+        #expect(!t.isCoasting)
+        #expect(t.finish().isEmpty)
+        // 收场之后这一按剩下的拖动、抬起原样放行
+        #expect(t.handle(input(.release, 100, 400, 0.12), in: phone) == .pass)
+
+        _ = t.handle(input(.press, 100, 300, 1), in: phone)
+        for i in 1...5 { _ = t.handle(input(.drag, 100, 300 + 20 * Double(i), 1 + 0.02 * Double(i)), in: phone) }
+        _ = t.handle(input(.release, 100, 400, 1.1), in: phone)
+        _ = t.momentumFrame()
+        end = scrolls(TouchResponse(passOriginal: true, commands: t.finish()))
+        #expect(end.map(\.phase) == [.none] && end.map(\.momentum) == [.end])
+        #expect(!t.isCoasting)
+    }
+
     @Test("惯性中点一下：只是停住，不补发点击（不点到还在滚的内容）")
     func tapStopsCoastWithoutClick() {
         var t = TouchTranslator()

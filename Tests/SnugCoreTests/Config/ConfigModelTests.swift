@@ -34,6 +34,21 @@ struct ConfigModelTests {
         #expect(try !decode(#"{"keepDockOff":"yes"}"#).keepDockOff)
     }
 
+    @Test("在 Mac 屏幕上启用手势：默认关，旧配置里没有就是关，只在开着时写进配置；类型写错按关读。总开关关着时不生效，选择留着")
+    func macGestures() throws {
+        #expect(!AppConfig().macGestures)
+        #expect(try !decode(#"{"gestures":true}"#).macGestures)
+        var on = try decode(#"{"macGestures":true}"#)
+        #expect(on.macGestures && on.macGesturesActive)
+        let saved = try JSONSerialization.jsonObject(with: JSONEncoder().encode(on)) as? [String: Any]
+        #expect(saved?["macGestures"] as? Bool == true)
+        let off = try JSONSerialization.jsonObject(with: JSONEncoder().encode(AppConfig())) as? [String: Any]
+        #expect(off?["macGestures"] == nil)
+        #expect(try !decode(#"{"macGestures":"yes"}"#).macGestures)
+        on.gestures = false
+        #expect(on.macGestures && !on.macGesturesActive)
+    }
+
     @Test("置顶：旧配置里没有就是一个都没置顶，只在有置顶时写进配置；按置顶先后记，重了的只留第一个；类型写错按没置顶读，不把整份配置判为损坏")
     func pinnedApps() throws {
         #expect(try decode(#"{"gestures":false}"#).pinnedApps.isEmpty)

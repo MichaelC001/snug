@@ -27,6 +27,12 @@ public enum Screens {
         online()?.filter { CGDisplayMirrorsDisplay($0) == kCGNullDirectDisplay }
     }
 
+    /// 是不是 Snug 建的屏（按身份认，正在建、正在撤的也认得出）
+    public nonisolated static func isSnug(_ id: DisplayID) -> Bool { CGDisplayVendorNumber(id) == ScreenSpec.vendorID }
+
+    /// Mac 自己的屏：能单独用的在线屏里去掉 Snug 建的（内建、外接，也包括别的软件建的虚拟屏）
+    public nonisolated static func mac() -> [DisplayID] { (standalone() ?? []).filter { !isSnug($0) } }
+
     /// 改一次屏幕配置：change 把要改的写进这次配置，有一步不成就整个作罢
     nonisolated static func configure(_ scope: CGConfigureOption, _ change: (CGDisplayConfigRef?) -> CGError) -> CGError {
         var config: CGDisplayConfigRef?

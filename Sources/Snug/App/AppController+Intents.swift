@@ -101,6 +101,11 @@ extension AppController: AppIntents {
         syncGestures()
     }
 
+    func setMacGestures(_ on: Bool) {
+        guard changeConfig("在 Mac 屏幕上启用手势 → \(on ? "开" : "关")", { $0.macGestures = on }) else { return }
+        syncGestures()
+    }
+
     /// 关掉时把浮着的截图一并收掉
     func setScreenshot(_ on: Bool) {
         guard changeConfig("截图键 → \(on ? "开" : "关")", { $0.screenshot = on }) else { return }
@@ -192,6 +197,7 @@ extension AppController: AppIntents {
     func finishForQuit(timeout: TimeInterval, completion: @escaping @MainActor () -> Void) {
         state.quitting = true
         stopMonitoring()
+        syncGestures()
         Log.info("退出收尾开始（最多等 \(Int(timeout))s）")
         var done = false
         let finish: @MainActor (Bool) -> Void = { clean in

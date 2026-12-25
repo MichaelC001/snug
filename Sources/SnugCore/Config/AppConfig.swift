@@ -14,6 +14,9 @@ public struct AppConfig: Codable, Equatable, Sendable {
     public var nextSerialBlock = 0
     /// 触摸模式的屏上把远控发来的单指操作翻译成 iPhone 的手势
     public var gestures = true
+    /// 在 Mac 屏幕上启用手势：远控 Mac 自己的屏（内建、外接）时也翻译，给不需要虚拟屏的人用（issue #96，规则见 GestureScope）。
+    /// 默认关，只在开着时写进配置
+    public var macGestures = false
     /// 触摸模式的屏底部小横条左边放相机键：截当前窗口到剪贴板。要另授「录屏与系统录音」权限，默认关
     public var screenshot = false
     /// 窗口铺满触摸模式的屏时，字号默认放大几级，手机、平板各一档（每个 App 改过之后按它自己在这一档记住的级数）
@@ -36,6 +39,9 @@ public struct AppConfig: Codable, Equatable, Sendable {
     static let maxSerialBlock = Int((UInt32.max - serialBase - 2) / 10)
 
     public init() {}
+
+    /// 「在 Mac 屏幕上启用手势」是不是真的起作用：总开关关着时不起作用，选择留着
+    public var macGesturesActive: Bool { gestures && macGestures }
 
     public enum OtherOrientation: Equatable, Sendable {
         case add(Orientation)
@@ -98,7 +104,7 @@ public struct AppConfig: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case screens, keepScreensReady, keepDockOff, mainScreen, nextSerialBlock, phoneScreen, gestures, screenshot, zoomSteps, tabletZoomSteps, phone, welcomed
+        case screens, keepScreensReady, keepDockOff, mainScreen, nextSerialBlock, phoneScreen, gestures, macGestures, screenshot, zoomSteps, tabletZoomSteps, phone, welcomed
         case updateSource, lastVersion, pinnedApps
     }
 
@@ -134,6 +140,7 @@ public struct AppConfig: Codable, Equatable, Sendable {
         mainScreen = (try? c.decodeIfPresent(ScreenID.self, forKey: .mainScreen)).flatMap { id in screens.contains { $0.id == id } ? id : nil }
         nextSerialBlock = ((try? c.decodeIfPresent(Int.self, forKey: .nextSerialBlock)) ?? 0).clamped(to: 0...Self.maxSerialBlock)
         gestures = try c.decodeIfPresent(Bool.self, forKey: .gestures) ?? d.gestures
+        macGestures = (try? c.decodeIfPresent(Bool.self, forKey: .macGestures)) ?? d.macGestures
         screenshot = try c.decodeIfPresent(Bool.self, forKey: .screenshot) ?? d.screenshot
         // zoomSteps 是手机那一档：2.11 及以前只有它一个、不分档，升级上来算手机的，平板从默认的不放大起
         zoomSteps[.phone] = try c.decodeIfPresent(Int.self, forKey: .zoomSteps) ?? d.zoomSteps[.phone]
@@ -170,6 +177,7 @@ extension AppConfig {
         try c.encode(legacy?.enabled ?? false, forKey: .phoneScreen)
         try c.encode(legacy?.device ?? .standard, forKey: .phone)
         try c.encode(gestures, forKey: .gestures)
+        if macGestures { try c.encode(macGestures, forKey: .macGestures) }
         try c.encode(screenshot, forKey: .screenshot)
         // 降级回 2.11 及以前只读 zoomSteps：手机的照旧，平板也按它放大
         try c.encode(zoomSteps[.phone], forKey: .zoomSteps)

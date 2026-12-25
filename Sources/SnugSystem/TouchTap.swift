@@ -44,7 +44,7 @@ public final class TouchTap {
             return false
         }
         session = next
-        Log.info("手势翻译已开启（只接管 \(remotes.map(\.injector.executableName).joined(separator: "、")) 发来、在 Snug 屏里的操作）")
+        Log.info("手势翻译已开启（只接管 \(remotes.map(\.injector.executableName).joined(separator: "、")) 发来、在翻译范围里的操作）")
         return true
     }
 
@@ -108,6 +108,8 @@ private final class TapSession: @unchecked Sendable {
     func stop() {
         guard let runLoop else { return }
         CFRunLoopPerformBlock(runLoop, CFRunLoopMode.commonModes.rawValue) { [self] in
+            // 范围没了，屏不一定没了（Mac 自己的屏）：滚到一半的先收场
+            run(pipeline.reset(), original: nil)
             if let tap {
                 CGEvent.tapEnable(tap: tap, enable: false)
                 CFMachPortInvalidate(tap)
@@ -116,20 +118,17 @@ private final class TapSession: @unchecked Sendable {
             stopCoasting()
             if let deadlineTimer { CFRunLoopTimerInvalidate(deadlineTimer) }
             deadlineTimer = nil
-            heldPress = nil
             CFRunLoopStop(CFRunLoopGetCurrent())
         }
         CFRunLoopWakeUp(runLoop)
     }
 
-    /// 在监听线程上清掉这次连接留下的：管线从头来，扣着的按下、惯性作废。和事件回调同一线程，不会撞上处理到一半的事件
+    /// 在监听线程上清掉这次连接留下的：滚到一半的收场，管线从头来，扣着的按下作废。和事件回调同一线程，不会撞上处理到一半的事件
     func reset() {
         guard let runLoop else { return }
         CFRunLoopPerformBlock(runLoop, CFRunLoopMode.commonModes.rawValue) { [self] in
-            pipeline.reset()
-            heldPress = nil
+            run(pipeline.reset(), original: nil)
             stopCoasting()
-            settle()
         }
         CFRunLoopWakeUp(runLoop)
     }
@@ -164,7 +163,7 @@ private final class TapSession: @unchecked Sendable {
         return step.passOriginal ? pass : nil
     }
 
-    /// 照管线交出的一步做。original：这一步对应的原事件；proxy：发事件用（见 TouchEvents.post），只在这次回调里有效。超时拍两个都没有
+    /// 照管线交出的一步做。original：这一步对应的原事件；proxy：发事件用（见 TouchEvents.post），只在这次回调里有效。超时拍、收场两个都没有
     private func run(_ step: TouchStep, original: CGEvent?, proxy: CGEventTapProxy? = nil) {
         // 整理纠正了位置：扣住、补发的用挪到纠正位置的拷贝（放行的原事件在 handle 里原样交回）
         var original = original

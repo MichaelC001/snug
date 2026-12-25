@@ -160,6 +160,14 @@ public struct TouchTranslator: Sendable {
         return wheel.step(dx: frame.dx, dy: frame.dy, phase: .none, momentum: frame.phase, at: origin)
     }
 
+    /// 提前收场（关了开关、连接断了）：手指还没抬起、惯性还没走完的滚动补上结束，App 才不会停在滚到一半；扣着的按下作废。
+    /// 已经放行的拖选不管：抬起由远控自己发，原样放行
+    public mutating func finish() -> [TouchCommand] {
+        defer { phase = .idle }
+        guard phase == .scrolling else { return stopMomentum() }
+        return [.scroll(wheel.step(dx: 0, dy: 0, phase: .ended, momentum: .none, at: origin))]
+    }
+
     private mutating func press(_ input: TouchInput, in region: TouchRegion?) -> TouchResponse {
         // 新的一按先把还在走的惯性停掉（和 iPhone 上手指按住正在滚的列表一样）
         let stop = stopMomentum()

@@ -38,7 +38,7 @@ final class AppController: Sendable {
     private var lastTickAt: Date?
     private var lastVerifyAt = Date.distantPast
     /// 手势翻译此刻覆盖哪几块屏：变了才记日志
-    private var gestureScreens: Set<ScreenID> = []
+    private var gesturePlaces: Set<GestureArea.Place> = []
     /// 单调时钟的起点：系统改时间不会让「已经过了多久」算错
     private let anchor = (date: Date(), uptime: ProcessInfo.processInfo.systemUptime)
 
@@ -174,6 +174,8 @@ final class AppController: Sendable {
         }
         applyPlan()
         desks.setRemote(session.inEpisode)
+        // Mac 自己的屏跟着远程进场、退场（Snug 的屏跟着屏的建撤，见 desksChanged）
+        if !transitions.isEmpty { syncGestures() }
         state.update(\.connection, session.isConnected ? .connected : (session.inEpisode ? .reconnecting : .idle))
         state.update(\.controllers, session.controllers)
         state.update(\.remoteName, session.owner?.displayName)
@@ -221,6 +223,7 @@ final class AppController: Sendable {
         guard trusted != state.accessibilityTrusted else { return }
         state.accessibilityTrusted = trusted
         Log.info("辅助功能权限：\(trusted ? "已授权" : "被收回")")
+        syncGestures()
         if trusted { desks.recover() }
     }
 
@@ -251,23 +254,26 @@ final class AppController: Sendable {
         syncGestures()
     }
 
-    /// 手势翻译只在要翻译手势的屏在、开着手势时运行；正在裁剪截图的那块屏除外（拖动是在画选区，不能翻译成滚动）。
-    /// 每块屏一块范围，跟着那块屏走（换档、屏幕重排时 DisplayWatcher 也会调到这里）
+    /// 手势翻译此刻管哪些屏，按 GestureScope 重算（一块都没有就关掉监听）。会影响结论的都要调到这里：
+    /// 两个开关、权限、远程开始和结束、退出 Snug，Snug 屏的建撤和裁剪截图，插拔屏、换分辨率、重排（DisplayWatcher）
     func syncGestures() {
         let cropping = state.screenshotOverlay?.isCropping == true ? state.screenshotScreen : nil
-        let covered: [(id: ScreenID, region: TouchRegion)] = store.config.gestures ? state.desks.desks.compactMap { id, desk in
-            guard id != cropping, let touch = desk.touch, let display = desk.display else { return nil }
-            // 窗口露着时才拦它的关闭按钮：列表盖着时那个位置是列表
-            return (id, TouchRegion(screen: CGDisplayBounds(display), closeButton: touch.listVisible ? nil : touch.closeButton))
-        } : []
-        let ids = Set(covered.map(\.id))
-        if ids != gestureScreens {
-            gestureScreens = ids
-            let names = ids.map(screenName).sorted().joined(separator: "、")
+        let areas = GestureScope.areas(config: store.config, trusted: state.accessibilityTrusted, remote: session.inEpisode && !state.quitting,
+                                       desks: state.desks.desks, cropping: cropping, macDisplays: Screens.mac, bounds: CGDisplayBounds)
+        let places = Set(areas.map(\.place))
+        if places != gesturePlaces {
+            gesturePlaces = places
             let why = !store.config.gestures ? "（总开关关着）" : cropping.map { "（\(screenName($0)) 在裁剪截图）" } ?? ""
-            Log.info("手势翻译范围：\(ids.isEmpty ? "没有屏" : names)\(why)")
+            Log.info("手势翻译范围：\(places.isEmpty ? "没有屏" : places.map(placeName).sorted().joined(separator: "、"))\(why)")
         }
-        state.update(\.gesturesFailed, !touch.setRegions(covered.map(\.region)))
+        state.update(\.gesturesFailed, !touch.setRegions(areas.map(\.region)))
+    }
+
+    private func placeName(_ place: GestureArea.Place) -> String {
+        switch place {
+        case .snug(let id): screenName(id)
+        case .mac(let display): "Mac 屏幕 #\(display)"
+        }
     }
 
     /// 开着「程序坞不移入 Snug 屏幕」时不让程序坞落到 Snug 屏上（主屏那块除外，怎么拦见 DockSystem）。

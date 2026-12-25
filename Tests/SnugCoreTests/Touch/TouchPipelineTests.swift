@@ -175,10 +175,24 @@ struct TouchPipelineTests {
         var p = TouchPipeline(normalizers: [DirectTouch.self, SlideFromMoves.self])
         _ = p.take(event(.move, 100, 300, 0), from: 1, regions: [phone])
         #expect(p.deadline != nil)
-        p.reset()
+        // 正滚到一半：补上结束，App 才不会停在滚动中
+        #expect(scrollPhases(p.reset()) == [.ended])
         #expect(p.deadline == nil)
         // 从头来：下一个移动又是新的一段的开头（补按下、认作滑动），不是接着上一段拖
         #expect(scrollPhases(p.take(event(.move, 100, 320, 0.1), from: 1, regions: [phone])) == [.began])
+    }
+
+    @Test("重来时收场：还扣着的按下作废、不点；已经放行的拖选不管，之后的抬起原样放行；没在做什么时什么都不发")
+    func resetClosesPress() {
+        var p = TouchPipeline(normalizers: [DirectTouch.self])
+        #expect(p.reset() == TouchStep(actions: [.dropHeld]))
+        _ = p.take(event(.leftDown, 100, 300, 0), from: 0, regions: [phone])
+        #expect(p.reset() == TouchStep(actions: [.dropHeld]))
+        #expect(p.take(event(.leftUp, 100, 300, 0.1), from: 0, regions: [phone]) == TouchStep(actions: [.dropHeld]))
+        _ = p.take(event(.leftDown, 100, 300, 1), from: 0, regions: [phone])
+        _ = p.take(event(.leftDrag, 100, 360, 1.6), from: 0, regions: [phone])
+        #expect(p.reset() == TouchStep(actions: [.dropHeld]))
+        #expect(p.take(event(.leftUp, 100, 360, 1.7), from: 0, regions: [phone]).passOriginal)
     }
 
     @Test("几家各用各的整理：一家的状态不影响另一家")

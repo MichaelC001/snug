@@ -87,13 +87,13 @@ public enum RemoteCheckTools {
 
     /// 此刻在线的 Snug 的屏：设为主屏的那块常驻，建屏的日志可能早在回看之前
     public static func onlineSnugDisplays() -> Set<DisplayID> {
-        Set((Screens.online() ?? []).filter { CGDisplayVendorNumber($0) == ScreenSpec.vendorID })
+        Set((Screens.online() ?? []).filter(Screens.isSnug))
     }
 
     /// 此刻在线的屏，一行一块
     public static func displayLines() -> [String] {
         (Screens.online() ?? []).map { id in
-            let mine = CGDisplayVendorNumber(id) == ScreenSpec.vendorID ? "（Snug 的屏）" : ""
+            let mine = Screens.isSnug(id) ? "（Snug 的屏）" : ""
             return "  #\(id) \(Screens.name(of: id))\(mine) \(DisplayMode.describe(id))"
         }
     }

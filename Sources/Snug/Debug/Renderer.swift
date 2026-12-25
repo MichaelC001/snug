@@ -74,6 +74,7 @@ final class RenderStub: AppIntents, TouchIntents, Navigation {
     func setKeepDockOff(_ on: Bool) {}
     func setMainScreen(_ id: ScreenID?) {}
     func setGestures(_ on: Bool) {}
+    func setMacGestures(_ on: Bool) {}
     func setZoomSteps(_ steps: Int, for group: ZoomGroup) {}
     func setLaunchAtLogin(_ on: Bool) {}
     func openLoginItemsSettings() {}

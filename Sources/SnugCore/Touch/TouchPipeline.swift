@@ -41,10 +41,13 @@ public struct TouchPipeline: Sendable {
         self.normalizers = normalizers.map { $0.init() }
     }
 
-    /// 一次连接断了：各家整理、翻译器都从头来。整理记着的（手机端在发什么模式、扣着的移动）只对这次连接成立：
+    /// 一次连接断了、监听要关了：交出收场的一步（见 TouchTranslator.finish），各家整理、翻译器都从头来。
+    /// 整理记着的（手机端在发什么模式、扣着的移动）只对这次连接成立：
     /// 15 秒内重连仍算同一次远程，却可能换了台设备；屏常驻（提前准备、设为主屏）时监听还会跨多次远程
-    public mutating func reset() {
+    public mutating func reset() -> TouchStep {
+        let actions = translator.finish().map { TouchAction.perform($0, in: pressed) }
         self = TouchPipeline(normalizers: normalizers.map { type(of: $0) })
+        return TouchStep(actions: actions + [.dropHeld])
     }
 
     /// 监听要接哪几种原始事件：各家的并集
