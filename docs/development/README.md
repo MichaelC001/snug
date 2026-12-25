@@ -164,7 +164,7 @@ RemoteContractTests → SnugCore, 每家的纯逻辑目标（RemoteUU、RemoteCr
 SNUG_WRITE_TOKENS=1 swift test --filter DesignTokensTests
 ```
 
-手势翻译分两半：`SnugCore/Touch` 是纯状态机，一次手势只认一块范围 `TouchRegion`（位置与缩放倍数），不依赖哪块屏；`SnugSystem` 中 `TouchTap` 负责监听线程，持有每块屏的范围，按下时按落点选定这次手势用哪一块，`TouchEvents` 负责读入与拼装事件。`AppController` 只决定范围：开着手势时，每块触摸模式的屏各一块范围，正在裁剪截图的那块除外。新增一种手势时，在状态机里加判定与 `TouchCommand`，在 `TouchEvents` 里拼装要补发的事件，再在 `TouchTap` 按命令分派处补上一支。
+手势翻译分两半：`SnugCore/Touch` 是纯状态机，一次手势只认一块范围 `TouchRegion`（位置与缩放倍数），不依赖哪块屏；`SnugSystem` 中 `TouchTap` 负责监听线程，持有每块屏的范围，按下时按落点选定这次手势用哪一块，`TouchEvents` 负责读入与拼装事件。管哪些屏由纯函数 `GestureScope`（`SnugCore/Screens`）按配置、权限、远程状态和各屏的模式算出：触摸模式的屏各一块，正在裁剪截图的那块除外；开了「在 Mac 屏幕上启用手势」且在远程中时，加上 Mac 自己的屏。`AppController.syncGestures` 在这些条件变化时重算、交给 `TouchTap`。监听关掉、连接断开时由 `TouchPipeline.reset` 收场：滚到一半的补上结束。新增一种手势时，在状态机里加判定与 `TouchCommand`，在 `TouchEvents` 里拼装要补发的事件，再在 `TouchTap` 按命令分派处补上一支。
 
 ## 启动参数
 
