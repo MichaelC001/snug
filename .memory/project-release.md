@@ -8,7 +8,7 @@ metadata:
   modified: 2026-12-02T13:23:05.871Z
 ---
 
-- **流程**：改 VERSION 提交 → 打带说明的同名标签推上去 → `snug release ship`；断了重跑只补没做完的那一步（12-24 发 2.16.5 时，国内源刚传上的包核对下载报 HTTP/2 INTERNAL_ERROR，约一分钟后恢复，重跑即补完；没走完时国内源的最新版仍是旧的，回复 issue 要等它）。命令行的约定见 [[project-cli]]
+- **流程**：改 VERSION 提交 → 打带说明的同名标签推上去 → `snug release ship`；断了重跑只补没做完的那一步。12-24 发 2.16.5、12-25 发 2.17.0 都断在国内源：刚传上的包核对下载报 HTTP/2 INTERNAL_ERROR，几分钟内自己恢复，重跑即补完；那时 HTTP/1.1 下得动，本机流量走着代理隧道，是隧道还是 CDN 的问题没查清。没走完时国内源的最新版仍是旧的，用户不受影响，回复 issue 要等它。命令行的约定见 [[project-cli]]
 - **Homebrew（12-13 收录）**：Homebrew/homebrew-cask#310683 已合并，`brew install --cask snug`；配方在官方仓库的 `Casks/s/snug.rb`，不建自己的 tap。新版本由 BrewTestBot 自动跟进（约每 3 小时查一次标签），发版不用多做一步；安装包文件名、Bundle ID、最低系统版本、设置或日志的位置一变，要去那边提 PR 改配方。改配方时维护者的提问由主人本人回复。每个标签都要有对应的 Release、不发预发布版，默认的版本检测靠这个
 - **签名公证**：个人 Developer ID Application（Team ID 29898YBGWD）。notarytool 档案名在 `.snug/machine.env`，档案在数据保护钥匙串里，`security find-generic-password` 搜不到，别据此说没有。苹果回 403「A required agreement is missing」是开发者协议待签，要主人去 developer.apple.com 签
 - **GitHub 账号**：`GH_CONFIG_DIR=~/.config/gh-zephyr4123`，推送和 gh 命令前 `gh api user --jq .login` 必须是 zephyr4123；gh 命令一律写 `-R zephyr4123/snug`（不写会挑 upstream，2.0.0 差点发到原作者仓库）。main 有分支保护（见 [[project-cli]]），管理员推送可以绕过，推送时提示「Bypassed rule violations」属正常
