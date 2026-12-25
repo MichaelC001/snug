@@ -18,5 +18,5 @@ package enum ToDeskRemote {
     /// 长按松手安卓端发左键单击，iPhone 端什么都不发；右键靠双指点（它自己发）
     package static let identity = RemoteIdentity(logName: "ToDesk", displayName: "ToDesk", bundleIDs: [bundleID],
                                                 injector: InjectedEventSource(executableName: sessionProcess), viewport: viewport,
-                                                screenDiscovery: .anytime, opensOnMainScreen: true)
+                                                holdDrag: .never, screenDiscovery: .anytime, opensOnMainScreen: true)
 }

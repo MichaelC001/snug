@@ -14,6 +14,8 @@ public struct RemoteIdentity: Equatable, Identifiable, Sendable {
     public let injector: InjectedEventSource
     /// 这家注入的指针事件怎么整理成标准手指输入（手势层，见 TouchNormalizer）；远控发的就是手指的按下、拖动、抬起时直通
     public let normalizer: any TouchNormalizer.Type
+    /// 控制端上按住再拖发不发得到 Mac。发不到的，开了 Mac 屏幕手势后拖不了窗口，设置里照它写明
+    public let holdDrag: HoldDrag
     /// 这家什么时候认得新建的屏。不随时认的，设置里给出「提前准备虚拟屏」，让屏在它认屏之前就在
     public let screenDiscovery: ScreenDiscovery
     /// 这家连上时先推 Mac 的主屏：设为主屏的那块，每次连接即进入（界面上讲「设为主屏」时点它的名字）
@@ -22,13 +24,14 @@ public struct RemoteIdentity: Equatable, Identifiable, Sendable {
     public let viewport: RemoteViewport
 
     public init(logName: String, displayName: String, bundleIDs: Set<String>, injector: InjectedEventSource, viewport: RemoteViewport,
-                normalizer: any TouchNormalizer.Type = DirectTouch.self, screenDiscovery: ScreenDiscovery = .anytime, opensOnMainScreen: Bool = false) {
+                normalizer: any TouchNormalizer.Type = DirectTouch.self, holdDrag: HoldDrag = .always, screenDiscovery: ScreenDiscovery = .anytime, opensOnMainScreen: Bool = false) {
         self.logName = logName
         self.displayName = displayName
         self.bundleIDs = bundleIDs
         self.injector = injector
         self.viewport = viewport
         self.normalizer = normalizer
+        self.holdDrag = holdDrag
         self.screenDiscovery = screenDiscovery
         self.opensOnMainScreen = opensOnMainScreen
     }
@@ -37,6 +40,14 @@ public struct RemoteIdentity: Equatable, Identifiable, Sendable {
 
     /// 身份按日志名认：各家不重名由契约测试守着。整理是元类型，不能自动合成判等；逐项比的话每加一项能力都要记得补
     public static func == (a: Self, b: Self) -> Bool { a.logName == b.logName }
+}
+
+/// 手指按住再拖（选字、拖窗口）发不发得到 Mac。各家手机端先认手势再发，认成别的（右键、平移画面）就不发按住之后的拖动，Snug 补不出来
+public enum HoldDrag: Equatable, Sendable {
+    case always
+    /// 只有安卓端不发
+    case exceptAndroid
+    case never
 }
 
 /// 一家远控什么时候认得新建的屏（Snug 的屏都是新建的）

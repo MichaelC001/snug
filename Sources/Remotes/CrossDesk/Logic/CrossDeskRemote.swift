@@ -24,7 +24,7 @@ package enum CrossDeskRemote {
     /// 1.7.6、1.7.7 只在启动时登记，不再单独处理（见 docs/remotes/crossdesk）
     package static let identity = RemoteIdentity(logName: "CrossDesk", displayName: "CrossDesk", bundleIDs: [bundleID],
                                                 injector: InjectedEventSource(executableName: injectorProcess), viewport: viewport,
-                                                normalizer: CrossDeskTouch.self, screenDiscovery: .perConnection)
+                                                normalizer: CrossDeskTouch.self, holdDrag: .exceptAndroid, screenDiscovery: .perConnection)
 
     /// 这一版空闲时会不会重新登记屏（按 CFBundleShortVersionString，「v1.7.8-1-20261201」这种写法）；认不出为 nil
     package static func relistsWhenIdle(version: String) -> Bool? {

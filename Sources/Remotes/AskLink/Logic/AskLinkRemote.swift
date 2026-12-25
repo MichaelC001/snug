@@ -22,5 +22,5 @@ package enum AskLinkRemote {
     /// 按住约 1 秒它自己发右键（主人 11-30 定：按住再拖换成滚动，不再是拖动选择）
     package static let identity = RemoteIdentity(logName: "AskLink", displayName: "连连控", bundleIDs: [bundleID],
                                                 injector: InjectedEventSource(executableName: process), viewport: viewport,
-                                                screenDiscovery: .perConnection, opensOnMainScreen: true)
+                                                holdDrag: .never, screenDiscovery: .perConnection, opensOnMainScreen: true)
 }

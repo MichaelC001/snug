@@ -18,7 +18,7 @@ package enum RustDeskRemote {
     /// 随时认屏：被控端轮询显示器变化（display_service.rs）。连上先推主屏：登录时取主屏的序号（connection.rs）
     package static let identity = RemoteIdentity(logName: "RustDesk", displayName: "RustDesk", bundleIDs: [bundleID],
                                                 injector: InjectedEventSource(executableName: executable), viewport: viewport,
-                                                normalizer: RustDeskTouch.self, screenDiscovery: .anytime, opensOnMainScreen: true)
+                                                normalizer: RustDeskTouch.self, holdDrag: .never, screenDiscovery: .anytime, opensOnMainScreen: true)
 
     /// 日志目录写不进时怎么说（适配器记日志、自检报告共用）。RustDesk 只在启动时开日志，挪开目录后要重开它
     package static func unwritableLogs(_ directories: [String]) -> String {
