@@ -12,7 +12,7 @@ public struct AppConfig: Codable, Equatable, Sendable {
     public var mainScreen: ScreenID?
     /// 下一块新加的屏至少用哪一段序列号（只增不减：删掉的屏的号也不回收，免得系统把旧屏的记忆套到新屏上）
     public var nextSerialBlock = 0
-    /// 触摸模式的屏上把远控发来的单指操作翻译成 iPhone 的手势
+    /// 手势的总开关：触摸模式的屏上把远控发来的单指操作翻译成 iPhone 的手势
     public var gestures = true
     /// 在 Mac 屏幕上启用手势：远控 Mac 自己的屏（内建、外接）时也翻译，给不需要虚拟屏的人用（issue #96，规则见 GestureScope）。
     /// 默认关，只在开着时写进配置

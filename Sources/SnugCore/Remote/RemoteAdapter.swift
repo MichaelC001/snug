@@ -14,7 +14,7 @@ public struct RemoteIdentity: Equatable, Identifiable, Sendable {
     public let injector: InjectedEventSource
     /// 这家注入的指针事件怎么整理成标准手指输入（手势层，见 TouchNormalizer）；远控发的就是手指的按下、拖动、抬起时直通
     public let normalizer: any TouchNormalizer.Type
-    /// 控制端上按住再拖发不发得到 Mac。发不到的，开了 Mac 屏幕手势后拖不了窗口，设置里照它写明
+    /// 控制端上按住再拖，翻译后还是不是拖动。不是的几家，开了 Mac 屏幕手势后拖不了窗口，设置里照它写明
     public let holdDrag: HoldDrag
     /// 这家什么时候认得新建的屏。不随时认的，设置里给出「提前准备虚拟屏」，让屏在它认屏之前就在
     public let screenDiscovery: ScreenDiscovery
@@ -42,10 +42,11 @@ public struct RemoteIdentity: Equatable, Identifiable, Sendable {
     public static func == (a: Self, b: Self) -> Bool { a.logName == b.logName }
 }
 
-/// 手指按住再拖（选字、拖窗口）发不发得到 Mac。各家手机端先认手势再发，认成别的（右键、平移画面）就不发按住之后的拖动，Snug 补不出来
+/// 手指按住再拖，经 Snug 翻译后还是不是拖动（选字、拖窗口）。做不到的有两种：手机端认成右键，之后的拖动不发（RustDesk 这类）；
+/// 开拖时才发按下，看不出之前按住过，成了滚动（ToDesk 这类）
 public enum HoldDrag: Equatable, Sendable {
     case always
-    /// 只有安卓端不发
+    /// 只有安卓端做不到
     case exceptAndroid
     case never
 }

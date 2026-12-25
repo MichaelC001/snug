@@ -1,6 +1,6 @@
 // AppController：把远控的观测、会话层和屏幕调度接在一起。
 // 每 0.5 秒一拍：适配器给出观测 → 会话层判断连没连、是不是同一次远程 → ScreenPlan 按配置算出要哪些屏，交给 DeskSet。
-// 要翻译手势的屏在时开手势翻译，开着「程序坞不移入 Snug 屏幕」时不让程序坞落到 Snug 屏上，范围都跟着那几块屏走。
+// 有屏要翻译手势时开手势翻译（管哪些屏见 GestureScope），开着「程序坞不移入 Snug 屏幕」时不让程序坞落到 Snug 屏上，范围都跟着屏走。
 // 全仓唯一写配置的地方；界面只读 state，意图见 AppController+Intents
 import AppKit
 import DockSystem
@@ -272,7 +272,7 @@ final class AppController: Sendable {
     private func placeName(_ place: GestureArea.Place) -> String {
         switch place {
         case .snug(let id): screenName(id)
-        case .mac(let display): "Mac 屏幕 #\(display)"
+        case .mac(let display): "\(Screens.name(of: display))（Mac 屏幕 #\(display)）"
         }
     }
 

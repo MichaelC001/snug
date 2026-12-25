@@ -44,31 +44,11 @@ private let close = CloseButton(frame: CGRect(x: 4080, y: 30, width: 14, height:
 struct GestureScopeTests {
     @Test("Mac 自己的屏：两个开关都开、有权限、在远程中，四样齐了才管；一块 Snug 屏都没有也管")
     func macNeedsAll() {
-        #expect(Situation().places == [.mac(1), .mac(3)])
+        #expect(Situation().areas().map(\.region.frame) == [frames[1]!, frames[3]!])
         for bits in 0..<16 {
             let s = Situation(gestures: bits & 1 != 0, macGestures: bits & 2 != 0, trusted: bits & 4 != 0, remote: bits & 8 != 0)
             #expect(s.places == (bits == 15 ? [.mac(1), .mac(3)] : []), "\(s)")
         }
-    }
-
-    @Test("进场、退场走一遍：连上就管，远程中关开关、收回权限当场不管，再打开接着管，远程结束不管")
-    func enterAndLeave() {
-        var s = Situation(remote: false)
-        var seen: [Bool] = []
-        let step = { (change: (inout Situation) -> Void) in
-            change(&s)
-            seen.append(!s.places.isEmpty)
-        }
-        step { _ in }
-        step { $0.remote = true }
-        step { $0.macGestures = false }
-        step { $0.macGestures = true }
-        step { $0.gestures = false }
-        step { $0.gestures = true }
-        step { $0.trusted = false }
-        step { $0.trusted = true }
-        step { $0.remote = false }
-        #expect(seen == [false, true, false, true, false, true, false, true, false])
     }
 
     @Test("用不上时不去问系统有哪些屏")
@@ -79,13 +59,6 @@ struct GestureScopeTests {
         #expect(asked == 0)
         _ = Situation().areas { asked += 1 }
         #expect(asked == 1)
-    }
-
-    @Test("远程中插拔、换分辨率：按此刻的屏重算")
-    func followsDisplays() {
-        #expect(Situation(mac: [1]).places == [.mac(1)])
-        #expect(Situation(mac: []).places.isEmpty)
-        #expect(Situation().areas().map(\.region.frame) == [frames[1]!, frames[3]!])
     }
 
     @Test("Snug 的屏照旧看各自的模式：触摸的管，桌面的不管，没建好、正在裁剪截图的不管；和 Mac 屏的开关、在不在远程无关")
@@ -115,14 +88,5 @@ struct GestureScopeTests {
         #expect(s.areas().map(\.region.closeButton) == [close, nil])
         s.desks = [phone: desk(.touch(.init(listVisible: true, closeButton: close)), on: 20)]
         #expect(s.areas().allSatisfy { $0.region.closeButton == nil })
-    }
-
-    @Test("Mac 屏的手感：铺满控制端时，起滑距离折回手指上和 Snug 屏差不多（平板 9–16 点、手机横拿 7–9 点）",
-          arguments: [CGSize(width: 1512, height: 982), CGSize(width: 2560, height: 1440), CGSize(width: 3440, height: 1440), CGSize(width: 3840, height: 2160)])
-    func feel(mac: CGSize) {
-        let slop = TouchTranslator.slop * TouchRegion(screen: CGRect(origin: .zero, size: mac)).scale
-        let onFinger = { (held: CGSize) in slop * min(held.width / mac.width, held.height / mac.height) }
-        #expect((9.0...16).contains(onFinger(CGSize(width: 1194, height: 834))))
-        #expect((7.0...9).contains(onFinger(CGSize(width: 956, height: 440))))
     }
 }

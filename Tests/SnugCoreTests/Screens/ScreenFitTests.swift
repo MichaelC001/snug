@@ -319,6 +319,15 @@ struct ScreenFitTests {
         let screen = CGRect(x: 1512, y: 0, width: 1080, height: 1900)
         #expect(TouchRegion(screen: screen) == TouchRegion(frame: screen, scale: 2))
     }
+
+    @Test("远控 Mac 自己的屏、画面铺满控制端时，起滑距离折回手指上：平板 9～14 点，手机横拿 7～8 点",
+          arguments: [CGSize(width: 1512, height: 982), CGSize(width: 2560, height: 1440), CGSize(width: 3440, height: 1440), CGSize(width: 3840, height: 2160)])
+    func macScreenFeel(mac: CGSize) {
+        let slop = TouchTranslator.slop * TouchRegion(screen: CGRect(origin: .zero, size: mac)).scale
+        let onFinger = { (held: CGSize) in slop * min(held.width / mac.width, held.height / mac.height) }
+        #expect((9.0..<14.5).contains(onFinger(CGSize(width: 1194, height: 834))))
+        #expect((7.0..<8.5).contains(onFinger(CGSize(width: 956, height: 440))))
+    }
 }
 
 /// 恰好是另一档 2 倍少 1 点的宽度

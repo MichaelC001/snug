@@ -115,7 +115,7 @@ struct RemoteContractTests {
         #expect(got == driver.outcome(gesture))
     }
 
-    @Test("按住再拖发不发得到 Mac：身份里声明的和手势实测对得上（设置里按它写明哪几家开了 Mac 屏幕手势后拖不了窗口）", arguments: drivers)
+    @Test("按住再拖做不成拖动的几家，身份里声明的和手势实测对得上（设置里按它写明哪几家开了 Mac 屏幕手势后拖不了窗口）", arguments: drivers)
     func holdDrag(driver: any RemoteDriver) {
         #expect((driver.identity.holdDrag == .never) == (driver.outcome(.holdDrag).selections == 0))
     }

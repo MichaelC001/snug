@@ -1,6 +1,6 @@
 // 设置窗口：macOS 设置窗口的样式，顶部工具栏分三页（界面以 design/prototype 为准）：
 // - 屏幕：此刻的远程状态，要处理的问题各一行；屏幕列表（开关、在看、ⓘ 进详情）、添加屏幕、设为主屏
-// - 触控：手势、截图，写明只作用于触摸模式的屏；字号放大手机、平板各一档
+// - 触控：手势、截图（作用于触摸模式的屏），手势可选用于 Mac 自己的屏；字号放大手机、平板各一档
 // - 通用：开机启动、权限、软件更新和更新源、退出 Snug
 // 只管某一块屏的（型号、名字、删除）放进那块屏的详情（见 ScreenSheets）。只读 AppState，意图走 AppIntents。
 // 说明文字：结论最多一行留在页面上，理由收进行末「为什么？」的气泡
@@ -116,14 +116,14 @@ struct ScreensPage: View {
 enum ReadyNotice {
     /// 开关下面那一行：哪几家要开、哪几家不用（列登记的全部，不管装没装）
     static func detail(_ remotes: [RemoteIdentity]) -> String {
-        let need = names(remotes) { $0 != .anytime }, skip = names(remotes) { $0 == .anytime }
+        let need = remotes.names { $0.screenDiscovery != .anytime }, skip = remotes.names { $0.screenDiscovery == .anytime }
         return [need.isEmpty ? nil : "\(need) 需开启", skip.isEmpty ? nil : "\(skip) 无需"].compactMap { $0 }.joined(separator: "；")
     }
 
     /// 「为什么？」：每种认屏方式一行，要开的在前，最后一句是代价
     static func why(_ remotes: [RemoteIdentity]) -> HelpPopover {
         let reasons = [ScreenDiscovery.perConnection, .anytime].compactMap { discovery -> HelpReason? in
-            let title = names(remotes) { $0 == discovery }
+            let title = remotes.names { $0.screenDiscovery == discovery }
             guard !title.isEmpty else { return nil }
             return switch discovery {
             case .perConnection: HelpReason(symbol: "link", title: title, detail: "连接时才识别新屏幕，下次连接生效")
@@ -137,9 +137,12 @@ enum ReadyNotice {
     static func confirm(perConnection: [String]) -> String {
         "已开启的屏幕常驻，无人远程时也在线。" + (perConnection.isEmpty ? "" : "\(perConnection.joined(separator: "、")) 下次连接生效。")
     }
+}
 
-    private static func names(_ remotes: [RemoteIdentity], _ match: (ScreenDiscovery) -> Bool) -> String {
-        remotes.filter { match($0.screenDiscovery) }.map(\.displayName).joined(separator: "、")
+private extension [RemoteIdentity] {
+    /// 符合条件的几家的名字，按登记顺序
+    func names(where match: (RemoteIdentity) -> Bool) -> String {
+        filter(match).map(\.displayName).joined(separator: "、")
     }
 }
 
@@ -317,7 +320,6 @@ struct TouchPage: View {
                     }
                     .opacity(state.config.gestures ? 1 : MotionTokens.disabledOpacity)
                 }
-                .toggleStyle(.switch)
                 .disabled(!state.config.gestures)
                 Toggle(isOn: Binding(get: { state.config.screenshot }, set: { intents.setScreenshot($0) })) {
                     SettingLabel("截图", detail: "小横条左侧的相机键 · 截当前窗口到剪贴板", tile: MacTokens.IconTile.screenshot)
@@ -350,9 +352,8 @@ enum MacGesturesNotice {
     static func changes(_ remotes: [RemoteIdentity]) -> HelpPopover {
         var reasons = [HelpReason(symbol: "hand.tap", title: "用手指", detail: "单指滑动即滚动，按住半秒后可拖动"),
                        HelpReason(symbol: "computermouse", title: "用鼠标", detail: "无法与手指区分，拖动会变为滚动")]
-        let never = remotes.filter { $0.holdDrag == .never }.map(\.displayName).joined(separator: "、")
-        let android = remotes.filter { $0.holdDrag == .exceptAndroid }.map { "\($0.displayName) 安卓端" }.joined(separator: "、")
-        let names = [never, android].filter { !$0.isEmpty }.joined(separator: " 与 ")
+        let never = remotes.names { $0.holdDrag == .never }, android = remotes.names { $0.holdDrag == .exceptAndroid }
+        let names = [never, android.isEmpty ? "" : "\(android) 安卓端"].filter { !$0.isEmpty }.joined(separator: " 与 ")
         if !names.isEmpty {
             reasons.append(HelpReason(symbol: "macwindow", title: "部分远控", detail: "\(names)，开启后无法拖动窗口"))
         }

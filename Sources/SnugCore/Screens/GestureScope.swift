@@ -2,7 +2,7 @@
 // - Snug 的屏：总开关开着，触摸模式的每块一份；桌面模式的、没建好的、正在裁剪截图的（拖动是在画选区）不管
 // - Mac 自己的屏（所有不是 Snug 建的，issue #96）：总开关、「在 Mac 屏幕上启用手势」都开着，有辅助功能权限，在远程中
 //   （含断开后等重连的那段），四样齐了才管，缺一样当场退出。屏只在这时才去问系统；插拔、换分辨率时按此刻的屏重算
-// 只管按下那一刻落在哪：退出时手指还按着的，由手势层收场（TouchPipeline.reset）
+// 只管按下那一刻落在哪：退出时手指还按着的，一块屏都不管了由手势层收场（TouchPipeline.reset），还有别的屏在管就把这一下做完
 import CoreGraphics
 import Foundation
 
@@ -18,7 +18,7 @@ public struct GestureArea: Equatable, Sendable {
 }
 
 public enum GestureScope {
-    /// remote：在不在远程（含断开后等重连的那段）；macDisplays：此刻在线、不是 Snug 建的屏；bounds：屏的位置（CGEvent 坐标）。
+    /// remote：在不在远程（含断开后等重连的那段，正在退出 Snug 时算不在）；macDisplays：此刻在线、不是 Snug 建的屏；bounds：屏的位置（CGEvent 坐标）。
     /// Snug 的屏排在前面：镜像时和 Mac 的屏位置重叠，按 Snug 屏的来
     public static func areas(config: AppConfig, trusted: Bool, remote: Bool, desks: [ScreenID: DeskState], cropping: ScreenID?,
                              macDisplays: () -> [DisplayID], bounds: (DisplayID) -> CGRect) -> [GestureArea] {
@@ -28,7 +28,7 @@ public enum GestureScope {
             // 窗口露着时才拦它的关闭按钮：列表盖着时那个位置是列表
             return GestureArea(place: .snug(id), region: TouchRegion(screen: bounds(display), closeButton: touch.listVisible ? nil : touch.closeButton))
         }
-        guard config.macGesturesActive, remote else { return snug }
+        guard config.macGestures, remote else { return snug }
         return snug + macDisplays().map { GestureArea(place: .mac($0), region: TouchRegion(screen: bounds($0))) }
     }
 }

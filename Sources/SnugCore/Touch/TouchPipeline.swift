@@ -5,7 +5,7 @@ import Foundation
 
 /// 系统层照着执行的一步
 public struct TouchStep: Equatable, Sendable {
-    /// 原事件放不放行。超时拍没有原事件，这一项没有意义
+    /// 原事件放不放行。超时拍、收场没有原事件，这一项没有意义
     public var passOriginal = true
     /// 按顺序执行
     public var actions: [TouchAction] = []
