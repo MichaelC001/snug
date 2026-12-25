@@ -234,6 +234,8 @@ rm ~/Library/LaunchAgents/com.corndog.uudisplay.watchdog-agent.plist
 
 手机端须选：CrossDesk「绝对鼠标」并收起虚拟鼠标，连连控「触控」，RustDesk「触屏模式」，ToDesk「触摸」（默认）；参见 [快速上手](#quick-start)。CrossDesk 安卓端长按即发右键（约 0.4 秒，随系统的长按时限），之后的拖动不发送。
 
+**直接远控 Mac 自己的屏幕**：在设置「触控」页打开「在 Mac 屏幕上启用手势」（默认关闭），内建与外接显示器同样适用，无须开启 Snug 的屏幕。用鼠标远控时请关闭，否则拖动会变为滚动；连连控、RustDesk、ToDesk 与 CrossDesk 安卓端开启后无法拖动窗口。
+
 ### 字号放大
 
 - **自动放大**：Ghostty、终端、iTerm2、VS Code、Cursor、Zed 铺满时自动放大，按 App 分别记忆；窗口卡片上 A− / A+ 随时调整

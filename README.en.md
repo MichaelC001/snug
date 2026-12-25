@@ -232,6 +232,8 @@ Remote desktop mobile clients mostly follow trackpad gesture conventions; on tou
 
 Required phone settings: Absolute Mouse with the virtual mouse hidden in CrossDesk, touch input mode in AskLink, Touch mode in RustDesk, touch mode in ToDesk (the default); see [Quick Start](#quick-start). On Android, CrossDesk sends a right-click on a long-press (about 0.4 seconds, following the system long-press timeout) and does not send the drag that follows.
 
+**Controlling the Mac's own screen directly**: turn on 「在 Mac 屏幕上启用手势」 (Enable gestures on Mac screens, off by default) on the Touch page (「触控」) of Settings. It covers built-in and external displays, with no Snug screen needed. Turn it off when controlling with a mouse, or dragging becomes scrolling. While it is on, windows cannot be dragged with AskLink, RustDesk, ToDesk, or CrossDesk on Android.
+
 ### Text Enlargement
 
 - **Automatic**: Ghostty, Terminal, iTerm2, VS Code, Cursor, and Zed enlarged when filling the screen, remembered per app; A− / A+ on the window card for adjustment at any time

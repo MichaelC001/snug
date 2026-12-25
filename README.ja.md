@@ -232,6 +232,8 @@ rm ~/Library/LaunchAgents/com.corndog.uudisplay.watchdog-agent.plist
 
 スマートフォン側の設定：CrossDesk はアブソリュートマウスにして仮想マウスを隠す、AskLink はタッチ、RustDesk はタッチモード、ToDesk はタッチ（既定）。[クイックスタート](#quick-start)を参照。Android の CrossDesk は長押し（約 0.4 秒、システムの長押し時間に従う）で右クリックを送り、その後のドラッグは送信しません。
 
+**Mac 本体の画面を直接操作する場合**：設定の「触控」（タッチ）ページで「在 Mac 屏幕上启用手势」（Mac の画面でジェスチャーを有効にする、既定ではオフ）をオンにします。内蔵・外部ディスプレイの両方に対応し、Snug の画面は不要です。マウスで操作するときはオフにしてください。オンのままではドラッグがスクロールになります。AskLink、RustDesk、ToDesk と Android の CrossDesk では、オンの間はウィンドウをドラッグできません。
+
 ### 文字の拡大
 
 - **自動拡大**：Ghostty、Terminal、iTerm2、VS Code、Cursor、Zed は画面いっぱいに表示すると自動的に拡大し、アプリごとに記憶。ウィンドウカードの A− / A+ でいつでも調整
