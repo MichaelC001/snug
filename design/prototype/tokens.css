@@ -158,6 +158,7 @@
   --mac-tile-main-screen: var(--palette-indigo);
   --mac-tile-dock: var(--palette-indigo);
   --mac-tile-gestures: var(--palette-orange);
+  --mac-tile-mac-gestures: var(--palette-orange);
   --mac-tile-zoom: var(--palette-green);
   --mac-tile-screenshot: var(--palette-pink);
   --mac-tile-launch-at-login: var(--palette-gray);

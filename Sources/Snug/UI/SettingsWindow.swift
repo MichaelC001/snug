@@ -311,11 +311,19 @@ struct TouchPage: View {
                 Toggle(isOn: Binding(get: { state.config.gestures }, set: { intents.setGestures($0) })) {
                     SettingLabel("触控手势", detail: "单指滚动 · 长按选择 · 长按松开右键", tile: MacTokens.IconTile.gestures)
                 }
+                Toggle(isOn: Binding(get: { state.config.macGestures }, set: { intents.setMacGestures($0) })) {
+                    SettingLabel("在 Mac 屏幕上启用手势", detail: "内建与外接显示器 · 用鼠标远控时请关闭", tile: MacTokens.IconTile.macGestures) {
+                        HelpLink(title: "有什么变化？") { MacGesturesNotice.changes(state.remotes) }
+                    }
+                    .opacity(state.config.gestures ? 1 : MotionTokens.disabledOpacity)
+                }
+                .toggleStyle(.switch)
+                .disabled(!state.config.gestures)
                 Toggle(isOn: Binding(get: { state.config.screenshot }, set: { intents.setScreenshot($0) })) {
                     SettingLabel("截图", detail: "小横条左侧的相机键 · 截当前窗口到剪贴板", tile: MacTokens.IconTile.screenshot)
                 }
             } footer: {
-                SectionNote("仅作用于触摸模式的屏幕")
+                SectionNote("触控手势与截图作用于触摸模式的屏幕")
             }
             Section {
                 ForEach(ZoomGroup.allCases, id: \.self) { group in
@@ -334,6 +342,21 @@ struct TouchPage: View {
         .formStyle(.grouped)
         .frame(width: MacTokens.Size.settingsWidth)
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// 在 Mac 屏幕上启用手势：开了之后手指、鼠标各会怎样。拖不了窗口的几家取登记处、按能力分（RemoteIdentity.holdDrag），接了新远控不用改这里
+enum MacGesturesNotice {
+    static func changes(_ remotes: [RemoteIdentity]) -> HelpPopover {
+        var reasons = [HelpReason(symbol: "hand.tap", title: "用手指", detail: "单指滑动即滚动，按住半秒后可拖动"),
+                       HelpReason(symbol: "computermouse", title: "用鼠标", detail: "无法与手指区分，拖动会变为滚动")]
+        let never = remotes.filter { $0.holdDrag == .never }.map(\.displayName).joined(separator: "、")
+        let android = remotes.filter { $0.holdDrag == .exceptAndroid }.map { "\($0.displayName) 安卓端" }.joined(separator: "、")
+        let names = [never, android].filter { !$0.isEmpty }.joined(separator: " 与 ")
+        if !names.isEmpty {
+            reasons.append(HelpReason(symbol: "macwindow", title: "部分远控", detail: "\(names)，开启后无法拖动窗口"))
+        }
+        return HelpPopover(title: "有什么变化", reasons: reasons, footnote: "本机的鼠标与触控板不受影响")
     }
 }
 

@@ -29,10 +29,11 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     private static let icon: NSImage? = NSImage(systemSymbolName: "iphone.radiowaves.left.and.right", accessibilityDescription: "Snug")?
         .withSymbolConfiguration(.init(pointSize: 14, weight: .medium))
 
-    /// 屏都关着、没有权限时图标变灰；提示文字随状态变
+    /// 屏都关着（也没开 Mac 屏幕手势）、没有权限时图标变灰；提示文字随状态变
     private func refreshButton() {
         withObservationTracking {
-            item.button?.appearsDisabled = !state.config.screens.contains(where: \.enabled) || !state.accessibilityTrusted
+            let inUse = state.config.screens.contains(where: \.enabled) || state.config.macGesturesActive
+            item.button?.appearsDisabled = !inUse || !state.accessibilityTrusted
             item.button?.toolTip = "Snug：\(StatusText(state).headline)"
         } onChange: { [weak self] in
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.refreshButton() } }

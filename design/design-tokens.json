@@ -109,6 +109,7 @@
       "mainScreen":     { "ref": "palette.indigo", "symbol": "menubar.rectangle" },
       "dock":           { "ref": "palette.indigo", "symbol": "dock.rectangle" },
       "gestures":       { "ref": "palette.orange", "symbol": "hand.tap.fill" },
+      "macGestures":    { "ref": "palette.orange", "symbol": "display" },
       "zoom":           { "ref": "palette.green",  "note": "字号放大：手机、平板各一行，图标是那一档的设备（ZoomGroup.symbol）" },
       "screenshot":     { "ref": "palette.pink",   "symbol": "camera.viewfinder" },
       "launchAtLogin":  { "ref": "palette.gray",   "symbol": "power" },

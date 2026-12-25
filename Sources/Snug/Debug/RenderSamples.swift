@@ -114,6 +114,8 @@ enum RenderSamples {
             // 「为什么？」点开的气泡（气泡本身画不进整页截图，单独画）
             RenderSample(name: "settings-help-ready") { AnyView(ReadyNotice.why(registered)) },
             RenderSample(name: "settings-help-ready-dark", dark: true) { AnyView(ReadyNotice.why(registered)) },
+            RenderSample(name: "settings-help-mac-gestures") { AnyView(MacGesturesNotice.changes(registered)) },
+            RenderSample(name: "settings-help-mac-gestures-dark", dark: true) { AnyView(MacGesturesNotice.changes(registered)) },
             RenderSample(name: "settings-help-screens") { AnyView(HelpPopover.manyScreens) },
             RenderSample(name: "settings-help-modes") { AnyView(HelpPopover.modes) },
             page("settings-screens-legacy") { s in s.config = AppConfig() },
@@ -127,6 +129,11 @@ enum RenderSamples {
             },
             page("settings-touch", tab: .touch) { _ in },
             page("settings-touch-dark", dark: true, tab: .touch) { s in s.config.screenshot = true },
+            page("settings-touch-mac-gestures", tab: .touch) { s in s.config.macGestures = true },
+            page("settings-touch-gestures-off", tab: .touch) { s in
+                s.config.gestures = false
+                s.config.macGestures = true
+            },
             page("settings-general", tab: .general) { s in s.update.check = .upToDate },
             page("settings-general-dark", dark: true, tab: .general) { s in s.screenRecordingTrusted = true },
             page("settings-general-update-available", tab: .general) { s in s.update.check = .available(sampleFeed) },
@@ -189,6 +196,12 @@ enum RenderSamples {
                 s.remoteName = registered.first?.displayName
             },
             menuSample("menu-status-trouble") { s in s.accessibilityTrusted = false },
+            menuSample("menu-status-mac-gestures") { s in
+                for i in s.config.screens.indices { s.config.screens[i].enabled = false }
+                s.config.macGestures = true
+                s.connection = .connected
+                s.controllers = ["my-ipad"]
+            },
         ]
     }
 

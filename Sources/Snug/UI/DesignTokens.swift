@@ -45,6 +45,7 @@ enum MacTokens {
         static let dock = TileToken(color: SwiftUI.Color(nsColor: .systemIndigo), symbol: "dock.rectangle")
         static let gestures = TileToken(color: SwiftUI.Color(nsColor: .systemOrange), symbol: "hand.tap.fill")
         static let launchAtLogin = TileToken(color: SwiftUI.Color(nsColor: .systemGray), symbol: "power")
+        static let macGestures = TileToken(color: SwiftUI.Color(nsColor: .systemOrange), symbol: "display")
         static let mainScreen = TileToken(color: SwiftUI.Color(nsColor: .systemIndigo), symbol: "menubar.rectangle")
         static func screen(symbol: String) -> TileToken { TileToken(color: SwiftUI.Color(nsColor: .systemBlue), symbol: symbol) }
         static let screenRecording = TileToken(color: SwiftUI.Color(nsColor: .systemRed), symbol: "record.circle")

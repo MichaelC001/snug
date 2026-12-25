@@ -34,7 +34,11 @@ struct StatusText: Equatable {
     private static func detail(_ s: AppState) -> String? {
         if s.quitting { return "正在还原窗口" }
         if !s.accessibilityTrusted { return "用于移动窗口与转换手势" }
-        if !s.config.screens.contains(where: \.enabled) { return "屏幕都已关闭" }
+        if !s.config.screens.contains(where: \.enabled) {
+            // 一块屏都不开、只用手势也是一种正常的用法
+            guard s.config.macGesturesActive else { return "屏幕都已关闭" }
+            return s.gesturesFailed ? "手势转换未启用" : "Mac 屏幕手势已启用"
+        }
         if let remote = s.screensUnseenBy {
             return "重新连接 \(remote.displayName) 以识别新屏幕"
         }
