@@ -115,7 +115,6 @@ private final class TapSession: @unchecked Sendable {
                 CFMachPortInvalidate(tap)
             }
             tap = nil
-            stopCoasting()
             if let deadlineTimer { CFRunLoopTimerInvalidate(deadlineTimer) }
             deadlineTimer = nil
             CFRunLoopStop(CFRunLoopGetCurrent())
@@ -128,7 +127,6 @@ private final class TapSession: @unchecked Sendable {
         guard let runLoop else { return }
         CFRunLoopPerformBlock(runLoop, CFRunLoopMode.commonModes.rawValue) { [self] in
             run(pipeline.reset(), original: nil)
-            stopCoasting()
         }
         CFRunLoopWakeUp(runLoop)
     }
@@ -183,7 +181,7 @@ private final class TapSession: @unchecked Sendable {
 
     /// 管线变了之后：惯性、超时拍的计时器跟上
     private func settle() {
-        if pipeline.isCoasting { startCoasting() }
+        if pipeline.isCoasting { startCoasting() } else { stopCoasting() }
         scheduleDeadline()
     }
 

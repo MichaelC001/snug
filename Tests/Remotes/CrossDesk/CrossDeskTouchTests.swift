@@ -417,6 +417,7 @@ struct CrossDeskTouchTests {
         var replay = CrossDeskReplay()
         replay.run(try CrossDeskRecording.events("android-1.7.8-absolute"))
         #expect(replay.selections == 0)
+        #expect(CrossDeskRemote.identity.holdDrag == .exceptAndroid)
         #expect(replay.slides == 3)
         #expect(replay.flings > 0)
         #expect(replay.clicks == 5)

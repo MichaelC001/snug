@@ -169,14 +169,15 @@ public struct TouchTranslator: Sendable {
     }
 
     private mutating func press(_ input: TouchInput, in region: TouchRegion?) -> TouchResponse {
-        // 新的一按先把还在走的惯性停掉（和 iPhone 上手指按住正在滚的列表一样）
-        let stop = stopMomentum()
+        // 新的一按先把还在走的惯性停掉（和 iPhone 上手指按住正在滚的列表一样）；上一按滚到一半抬起丢了（监听被系统停用过）的也在这里补上结束
+        let coasting = isCoasting
+        let stop = finish()
         guard let region, region.frame.contains(input.location) else {
             phase = .idle
             return TouchResponse(passOriginal: true, commands: stop)
         }
         scale = region.scale
-        pressStoppedCoast = !stop.isEmpty
+        pressStoppedCoast = coasting
         pressOnClose = region.closeButton?.frame.contains(input.location) ?? false
         held = false
         phase = .pending(since: input.time)

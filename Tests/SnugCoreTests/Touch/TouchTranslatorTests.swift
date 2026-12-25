@@ -194,6 +194,7 @@ struct TouchTranslatorTests {
         #expect(!t.isCoasting)
         #expect(t.finish().isEmpty)
         // 收场之后这一按剩下的拖动、抬起原样放行
+        #expect(t.handle(input(.drag, 100, 410, 0.11), in: phone) == .pass)
         #expect(t.handle(input(.release, 100, 400, 0.12), in: phone) == .pass)
 
         _ = t.handle(input(.press, 100, 300, 1), in: phone)
@@ -203,6 +204,17 @@ struct TouchTranslatorTests {
         end = scrolls(TouchResponse(passOriginal: true, commands: t.finish()))
         #expect(end.map(\.phase) == [.none] && end.map(\.momentum) == [.end])
         #expect(!t.isCoasting)
+    }
+
+    @Test("滚到一半抬起丢了（监听被系统停用过）：下一按先补上一段滚动的结束；这一按照常，点一下是点击")
+    func lostReleaseClosesScroll() {
+        var t = TouchTranslator()
+        _ = t.handle(input(.press, 100, 300, 0), in: phone)
+        _ = t.handle(input(.drag, 100, 340, 0.05), in: phone)
+        let r = t.handle(input(.press, 100, 300, 2), in: phone)
+        #expect(!r.passOriginal)
+        #expect(scrolls(r).map(\.phase) == [.ended])
+        #expect(t.handle(input(.release, 100, 300, 2.1), in: phone).commands == [.replayPress, .replayCurrent])
     }
 
     @Test("惯性中点一下：只是停住，不补发点击（不点到还在滚的内容）")
