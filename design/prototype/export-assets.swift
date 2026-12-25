@@ -25,6 +25,8 @@ let symbols = [
     "textformat.size.larger", "textformat.size.smaller",
     // 置顶
     "pin", "pin.fill",
+    // Mac 屏幕手势
+    "display", "computermouse",
 ]
 
 func save(_ image: NSImage, size: NSSize, to url: URL) {

@@ -19,6 +19,7 @@
     <a href="#screen-settings">屏幕设置</a>
     <a href="#resolution">分辨率</a>
     <a href="#fit-remote">适配远控</a>
+    <a href="#mac-gestures">Mac 屏幕手势</a>
   </nav>
   <nav aria-label="外观">
     <button data-theme-set="light">浅色</button>
@@ -315,12 +316,17 @@
               <span class="toggle" role="switch" aria-checked="true"></span>
             </div>
             <div class="row">
+              <span class="tile" style="--c: var(--mac-tile-gestures)"><i class="sym" data-s="display"></i></span>
+              <div class="text">在 Mac 屏幕上启用手势<span class="detail">内建与外接显示器 · 用鼠标远控时请关闭<span class="help-anchor own-line"><button class="foot-link">有什么变化？</button></span></span></div>
+              <span class="toggle" role="switch" aria-checked="false"></span>
+            </div>
+            <div class="row">
               <span class="tile" style="--c: var(--mac-tile-screenshot)"><i class="sym" data-s="camera.viewfinder"></i></span>
               <div class="text">截图<span class="detail">小横条左侧的相机键 · 截当前窗口到剪贴板</span></div>
               <span class="toggle" role="switch" aria-checked="false"></span>
             </div>
           </div>
-          <p class="group-note">仅作用于触摸模式的屏幕</p>
+          <p class="group-note">触控手势与截图作用于触摸模式的屏幕</p>
 
           <div class="group-title">字号放大</div>
           <div class="group">
@@ -338,7 +344,7 @@
           <p class="group-note">终端与代码编辑器铺满时的默认级数，各 App 调整后单独记住</p>
         </div>
       </div>
-      <figcaption><b>设置 · 触控</b>手势、截图、字号只对触摸模式有意义，收在一页。字号分手机、平板两档：手机屏窄，默认放大 2 级；平板默认不放大。电脑屏用触摸模式时按平板。每个 App 调过的级数也按手机、平板各记一份。</figcaption>
+      <figcaption><b>设置 · 触控</b>手势、截图、字号都是用手指操作时才用得上的，收在一页。「在 Mac 屏幕上启用手势」默认关，见「Mac 屏幕手势」一节。字号分手机、平板两档：手机屏窄，默认放大 2 级；平板默认不放大。电脑屏用触摸模式时按平板。每个 App 调过的级数也按手机、平板各记一份。</figcaption>
     </figure>
 
     <!-- 设置 · 通用 -->
@@ -1367,6 +1373,129 @@
         </div>
       </div>
       <figcaption><b>手机 · 适配远控</b>从屏幕设置点「适配远控」进来，左上角返回屏幕设置。列出接入的远控，名字取自远控登记处，最后是「铺满整屏」，现在的那一项打勾。选另一项回到首页，整屏写明「正在调整屏幕」，比例换好再回来；分辨率保留。下面一行讲清这项管什么。</figcaption>
+    </figure>
+
+  </div>
+</section>
+
+<!-- ===================================================== Mac 屏幕手势 ===================================================== -->
+<section class="board-section mac" id="mac-gestures">
+  <h2>Mac 屏幕手势</h2>
+  <p>不想用虚拟屏、直接远控 Mac 自己的屏幕时，也能用手指滚动、长按选择、长按松开右键（#96）。「触控」页多一个开关，默认关。对所有不是 Snug 建的屏幕生效，不建屏、不动窗口和显示器布局；只在远程时、只转换远控发来的操作。Snug 的屏照旧看各自的模式，桌面模式的不转换。</p>
+
+  <div class="frames">
+
+    <!-- 开着，点开「有什么变化？」 -->
+    <figure class="frame">
+      <div class="window">
+        <div class="titlebar"><div class="lights"><i></i><i></i><i></i></div><span class="title">触控</span></div>
+        <div class="tabs"><button class="tab"><i class="sym" data-s="rectangle.on.rectangle"></i>屏幕</button><button class="tab" aria-selected="true"><i class="sym" data-s="hand.point.up.left"></i>触控</button><button class="tab"><i class="sym" data-s="gearshape"></i>通用</button></div>
+        <div class="pane">
+          <div class="group">
+            <div class="row">
+              <span class="tile" style="--c: var(--mac-tile-gestures)"><i class="sym" data-s="hand.tap.fill"></i></span>
+              <div class="text">触控手势<span class="detail">单指滚动 · 长按选择 · 长按松开右键</span></div>
+              <span class="toggle" role="switch" aria-checked="true"></span>
+            </div>
+            <div class="row">
+              <span class="tile" style="--c: var(--mac-tile-gestures)"><i class="sym" data-s="display"></i></span>
+              <div class="text">在 Mac 屏幕上启用手势<span class="detail">内建与外接显示器 · 用鼠标远控时请关闭<span class="help-anchor own-line"><button class="foot-link" aria-expanded="true">有什么变化？</button>
+                <div class="popover from-left below" role="dialog" aria-label="有什么变化">
+                  <b>有什么变化</b>
+                  <div class="pop-row">
+                    <i class="sym" data-s="hand.tap"></i>
+                    <div><b>用手指</b><span>单指滑动即滚动，按住半秒后可拖动</span></div>
+                  </div>
+                  <div class="pop-row">
+                    <i class="sym" data-s="computermouse"></i>
+                    <div><b>用鼠标</b><span>无法与手指区分，拖动会变为滚动</span></div>
+                  </div>
+                  <div class="pop-row">
+                    <i class="sym" data-s="macwindow"></i>
+                    <div><b>部分远控</b><span>RustDesk、连连控、ToDesk 与 CrossDesk 安卓端，开启后无法拖动窗口</span></div>
+                  </div>
+                  <p class="pop-foot">本机的鼠标与触控板不受影响。</p>
+                </div>
+              </span></span></div>
+              <span class="toggle" role="switch" aria-checked="true"></span>
+            </div>
+            <div class="row">
+              <span class="tile" style="--c: var(--mac-tile-screenshot)"><i class="sym" data-s="camera.viewfinder"></i></span>
+              <div class="text">截图<span class="detail">小横条左侧的相机键 · 截当前窗口到剪贴板</span></div>
+              <span class="toggle" role="switch" aria-checked="false"></span>
+            </div>
+          </div>
+          <p class="group-note">触控手势与截图作用于触摸模式的屏幕</p>
+
+          <div class="group-title">字号放大</div>
+          <div class="group">
+            <div class="row">
+              <span class="tile" style="--c: var(--mac-tile-zoom)"><i class="sym" data-s="iphone"></i></span>
+              <div class="text">手机</div>
+              <span class="slider">A<span class="track"><i style="left:0"></i><i style="left:39px"></i><i style="left:79px"></i><i style="left:119px"></i><i style="left:158px"></i><span class="knob" style="left:74px"></span></span><span style="font-size:17px">A</span></span>
+            </div>
+            <div class="row">
+              <span class="tile" style="--c: var(--mac-tile-zoom)"><i class="sym" data-s="ipad"></i></span>
+              <div class="text">平板</div>
+              <span class="slider">A<span class="track"><i style="left:0"></i><i style="left:39px"></i><i style="left:79px"></i><i style="left:119px"></i><i style="left:158px"></i><span class="knob" style="left:-5px"></span></span><span style="font-size:17px">A</span></span>
+            </div>
+          </div>
+          <p class="group-note">终端与代码编辑器铺满时的默认级数，各 App 调整后单独记住</p>
+        </div>
+      </div>
+      <figcaption><b>开启 · 有什么变化？</b>说明行留两件必须知道的事：对哪些屏幕生效、什么时候该关。其余收进「有什么变化？」（这里画的是点开的样子）：用手指时拖动要先按住，用鼠标时会变成滚动，几家做不到按住再拖的远控写明后果。</figcaption>
+    </figure>
+
+    <!-- 触控手势关着 -->
+    <figure class="frame">
+      <div class="window">
+        <div class="titlebar"><div class="lights"><i></i><i></i><i></i></div><span class="title">触控</span></div>
+        <div class="tabs"><button class="tab"><i class="sym" data-s="rectangle.on.rectangle"></i>屏幕</button><button class="tab" aria-selected="true"><i class="sym" data-s="hand.point.up.left"></i>触控</button><button class="tab"><i class="sym" data-s="gearshape"></i>通用</button></div>
+        <div class="pane">
+          <div class="group">
+            <div class="row">
+              <span class="tile" style="--c: var(--mac-tile-gestures)"><i class="sym" data-s="hand.tap.fill"></i></span>
+              <div class="text">触控手势<span class="detail">单指滚动 · 长按选择 · 长按松开右键</span></div>
+              <span class="toggle" role="switch" aria-checked="false"></span>
+            </div>
+            <div class="row" aria-disabled="true">
+              <span class="tile" style="--c: var(--mac-tile-gestures)"><i class="sym" data-s="display"></i></span>
+              <div class="text">在 Mac 屏幕上启用手势<span class="detail">内建与外接显示器 · 用鼠标远控时请关闭<span class="help-anchor own-line"><button class="foot-link">有什么变化？</button></span></span></div>
+              <span class="toggle" role="switch" aria-checked="true"></span>
+            </div>
+            <div class="row">
+              <span class="tile" style="--c: var(--mac-tile-screenshot)"><i class="sym" data-s="camera.viewfinder"></i></span>
+              <div class="text">截图<span class="detail">小横条左侧的相机键 · 截当前窗口到剪贴板</span></div>
+              <span class="toggle" role="switch" aria-checked="false"></span>
+            </div>
+          </div>
+          <p class="group-note">触控手势与截图作用于触摸模式的屏幕</p>
+        </div>
+      </div>
+      <figcaption><b>「触控手势」关闭时</b>这一行变淡、不能拨，原来的选择留着，「触控手势」再打开时照旧。</figcaption>
+    </figure>
+
+    <!-- 菜单栏：Snug 的屏都关着 -->
+    <figure class="frame">
+      <div class="desktop">
+        <div class="menubar">
+          <span class="on"><i class="sym" data-s="iphone.radiowaves.left.and.right"></i></span>
+          <i class="sym" data-s="magnifyingglass"></i>
+          <span>12月25日 周五 21:05</span>
+        </div>
+        <div class="menu">
+          <div class="head">
+            <span class="tile" style="--c: var(--mac-status-remote)"><i class="sym" data-s="iphone.radiowaves.left.and.right"></i></span>
+            <div>my-ipad · 远程中<small>Mac 屏幕手势已启用</small></div>
+          </div>
+          <hr>
+          <div class="mi"><i class="sym" data-s="gearshape"></i>设置…<kbd>⌘,</kbd></div>
+          <div class="mi"><i class="sym" data-s="info.circle"></i>关于 Snug</div>
+          <hr>
+          <div class="mi"><i class="sym" data-s="power"></i>退出 Snug<kbd>⌘Q</kbd></div>
+        </div>
+      </div>
+      <figcaption><b>只用手势、不用 Snug 的屏</b>Snug 的屏全部关掉也能用。这时远程中的说明写「Mac 屏幕手势已启用」；没开这个开关的仍写「屏幕都已关闭」。有 Snug 的屏开着时说明不变，照旧写正在看哪块屏。</figcaption>
     </figure>
 
   </div>

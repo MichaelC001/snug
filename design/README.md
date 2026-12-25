@@ -8,7 +8,7 @@ design/
   tokens-to-css.mjs       把令牌转成原型用的 CSS 变量
   prototype/
     index.html            界面原型：Mac 上（菜单栏、设置三页、添加屏幕、屏幕详情、关于、桌面模式的小竖条与 App 资源库浮层）、
-                          Snug 屏上（手机竖屏、手机横屏、平板横屏），及置顶、屏幕设置、分辨率、适配远控各一节
+                          Snug 屏上（手机竖屏、手机横屏、平板横屏），及置顶、屏幕设置、分辨率、适配远控、Mac 屏幕手势各一节
     prototype.css         原型的样式，数值全部取 tokens.css 的变量
     tokens.css            生成的，不要手改
     export-assets.swift   从本机导出原型要用的 SF Symbols 和 App 图标

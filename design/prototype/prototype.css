@@ -157,6 +157,12 @@ figure.frame figcaption b { display: block; color: var(--board-ink); font: var(-
 .help-anchor.own-line .foot-link { padding-left: 0; }
 .popover.from-left { left: -12px; }
 .popover.from-left::before { left: 32px; }
+/* 往下弹的，箭头朝上 */
+.popover.below { bottom: auto; top: calc(100% + 10px); }
+.popover.below::before { bottom: auto; top: -6px; box-shadow: -0.5px -0.5px 0 rgba(0,0,0,.12); }
+/* 上级开关关着：整行变淡，不能拨 */
+.row[aria-disabled="true"] > * { opacity: var(--motion-disabled-opacity); }
+.row[aria-disabled="true"] .toggle { cursor: default; }
 .sheet-tip { margin: calc(var(--mac-space-xs) * -1) 0 0; display: flex; gap: var(--mac-space-s); align-items: flex-start; font: var(--mac-font-callout); line-height: 17px; color: var(--mac-secondary-label); }
 .sheet-tip .sym { font-size: 15px; color: var(--mac-accent); margin-top: 1px; }
 .popover {
