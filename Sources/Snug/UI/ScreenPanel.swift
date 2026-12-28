@@ -1,5 +1,6 @@
 // Snug 自己的屏上用的面板：不激活 Snug、第一下点击就生效。触摸模式（ScreenWindows）和桌面模式（DesktopLibrary）共用
 import AppKit
+import SnugCore
 import SwiftUI
 
 /// 不抢焦点、所有桌面和全屏空间里都在的面板，盖住菜单栏。触摸模式的资源库、小横条、截图浮层，桌面模式的小竖条和资源库浮层都用它。
@@ -33,8 +34,10 @@ final class ScreenPanel: NSPanel {
 }
 
 extension Sequence<ScreenPanel?> {
-    /// 窗口服务器给它们的编号。面板收掉、放掉以后照样能按编号查；没摆上去过的没有编号
-    @MainActor var numbers: [UInt32] { compactMap { $0.flatMap { UInt32(exactly: $0.windowNumber) } }.filter { $0 > 0 } }
+    /// 它们在窗口服务器里的编号：面板收起、放掉以后照样能按它查（实测）
+    @MainActor var windowKeys: [WindowKey] {
+        compactMap { $0.flatMap { UInt32(exactly: $0.windowNumber) } }.filter { $0 > 0 }.map { WindowKey(pid: getpid(), id: $0) }
+    }
 }
 
 /// 面板不是键盘焦点，第一下点击也要直接生效

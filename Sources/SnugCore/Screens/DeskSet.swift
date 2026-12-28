@@ -58,8 +58,8 @@ public final class DeskSet {
         get { screens.onTopologyChange }
         set { screens.onTopologyChange = newValue }
     }
-    /// 释放一块屏之前，收好 Snug 自己摆在它上面的面板再返回（见 ScreenSet.clearPanels）
-    public var clearPanels: ((ScreenID) async -> Void)? {
+    /// 释放一块屏之前，收掉 Snug 自己摆在它上面的面板，交回收掉的那几个（见 ScreenSet.clearPanels）
+    public var clearPanels: ((ScreenID) -> [WindowKey])? {
         get { screens.clearPanels }
         set { screens.clearPanels = newValue }
     }

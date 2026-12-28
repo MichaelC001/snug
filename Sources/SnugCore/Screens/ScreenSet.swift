@@ -29,6 +29,8 @@ public final class ScreenSet {
     static let topologySettle: TimeInterval = 1
     /// 闲置变暗、锁屏到真正熄屏最多这么久（实测 2 到 10 秒）：这段时间里把内建屏开回来，马上又被关掉（实测）
     static let dimming: TimeInterval = 15
+    /// 撤屏前等 Snug 自己的面板收好，最多这么久
+    static let panelTimeout: TimeInterval = 1
     /// 加屏失败后隔多久重试；这几次都不成就不再试，直到不要了再要
     static let retryDelays: [TimeInterval] = [5, 15, 30]
 
@@ -39,9 +41,9 @@ public final class ScreenSet {
     public var onChange: (() -> Void)?
     /// 即将加屏、撤屏，或把被拨动的别的屏设回去：会话层据此暂缓断开判定（屏幕一变，远控的信号会抖一下，UU 实测）
     public var onTopologyChange: (() -> Void)?
-    /// 释放一块屏之前，收好 Snug 自己摆在它上面的面板再返回（由界面给）。叫到时 states 里已经没有这块屏，界面不会再往上摆。
+    /// 释放一块屏之前，收掉 Snug 自己摆在它上面的面板，交回收掉的那几个（由界面给）。叫到时 states 里已经没有这块屏，界面不会再往上摆。
     /// 不能等屏没了再收：系统会把还露着的面板挪到留下的屏上（实测），有的 Mac 上就此收不掉（#74）
-    var clearPanels: ((ScreenID) async -> Void)?
+    var clearPanels: ((ScreenID) -> [WindowKey])?
     /// 放在 Snug 屏上的窗口：加屏、撤屏后放回别的窗口时跳过它们（由 DeskSet 给，ScreenSet 不认 Desk）
     var placedWindows: () -> Set<WindowKey> = { [] }
 
@@ -135,7 +137,7 @@ public final class ScreenSet {
                 before.windows = before.windows.filter { !bounds.contains(CGPoint(x: $0.value.midX, y: $0.value.midY)) }
             }
             states[id] = nil
-            await clearPanels?(id)
+            await hidePanels(on: id)
             if await !displays.retire(display) { offline = false }
             // 设回没摆成的那块主屏撤掉了：系统按剩下这组屏记的排布摆回，坐标回到没设主屏时的样子
             if claimed?.display == display { claimed = nil }
@@ -173,6 +175,25 @@ public final class ScreenSet {
             Log.info("撤掉的屏还没下线（显示器睡着时要等唤醒），下线后再放回窗口、设回别的屏")
         }
         for (id, display) in created { states[id] = .ready(display) }
+    }
+
+    /// 收掉 Snug 摆在这块屏上的面板，等窗口服务器真的不再显示它们。
+    /// AppKit 一收就当它们不在了，窗口服务器要等淡出动画走完（实测约 0.27 秒），撤屏要等的是后者（#74）
+    private func hidePanels(on id: ScreenID) async {
+        let panels = clearPanels?(id) ?? []
+        guard !panels.isEmpty else { return }
+        let started = timeline.now
+        var left = panels
+        while let panel = left.last {
+            if await !windows.isShown(panel) {
+                left.removeLast()
+            } else if timeline.now - started < Self.panelTimeout {
+                await timeline.sleep(0.02)
+            } else {
+                return Log.warn("撤屏前屏（\(id)）上的 \(panels.count) 个面板等了 \(Self.panelTimeout) 秒还没全收掉，照样撤屏，可能会留在别的屏上")
+            }
+        }
+        Log.info("撤屏前收好了屏（\(id)）上的 \(panels.count) 个面板（\(Int((timeline.now - started) * 1000))ms）")
     }
 
     /// 加屏失败后过一会儿再试：手机上没有任何入口能重来，不重试就要等这次远程结束

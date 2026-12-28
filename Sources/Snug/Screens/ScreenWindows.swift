@@ -9,7 +9,7 @@ import SnugCore
 import SnugSystem
 import SwiftUI
 
-/// 各块触摸模式的屏的面板：屏就绪（有 Desk、是触摸模式）就建一组，屏没了就拆。一块屏都没有时清空资源库，下次从头读
+/// 各块触摸模式的屏的面板：屏就绪（有 Desk、是触摸模式）就建一组，屏没了就拆
 @MainActor
 final class ScreenPanels {
     private let state: AppState
@@ -42,8 +42,8 @@ final class ScreenPanels {
         }
     }
 
-    /// 这块屏马上要释放：当场收掉它的面板，不等状态变化排队送到。交回收掉的面板的编号
-    func clear(_ id: ScreenID) -> [UInt32] { panels[id]?.clear() ?? [] }
+    /// 这块屏马上要释放：当场收掉它的面板，不等状态变化排队送到。交回收掉的面板
+    func clear(_ id: ScreenID) -> [WindowKey] { panels[id]?.clear() ?? [] }
 }
 
 @MainActor
@@ -85,11 +85,11 @@ final class ScreenWindows {
         tearDown(because: "这块屏不在列表里了，或不再是触摸模式")
     }
 
-    /// 屏马上要释放：收掉面板，交回它们的编号。照旧跟着：又要这块屏时，屏一就绪就重新建
-    func clear() -> [UInt32] {
-        let numbers = [list, homeBar, overlay, cropPanel].numbers
+    /// 屏马上要释放：收掉面板，交回收掉的。照旧跟着：又要这块屏时，屏一就绪就重新建
+    func clear() -> [WindowKey] {
+        let keys = [list, homeBar, overlay, cropPanel].windowKeys
         tearDown(because: "要撤屏了")
-        return numbers
+        return keys
     }
 
     /// 截图浮层只在截图的那块屏上

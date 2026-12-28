@@ -4,7 +4,7 @@
 // - 点「切换」马上收；点「移到此屏幕」「打开」等这块屏做完，没出提示才收，出了提示留着、重新拿回键盘
 //   （做事时目标 App 会被激活、拿走焦点，这时不能因为失焦就收）；点「还原」不收，看着那一行回到「其他位置」；
 //   点「切换到触摸模式」不收，看着提示条换完（换完这块屏不再是桌面模式，资源库跟着拆掉）
-// - 按 Esc（有搜索词先清空）、再点小竖条、点浮层以外的地方（失焦；做事中失焦的同样等做完再按上一条收）；远控切去看别的屏、屏没了
+// - 按 Esc（有搜索词先清空）、再点小竖条、点浮层以外的地方（失焦；做事中失焦的同样等做完再按上一条收）；远控切去看别的屏、远程结束、屏没了
 // 浮层收起时还显示着的提示跟着清掉；收起后才出的进度和提示由小竖条接住（转圈、橙色三角）。
 // 开着、远控在看这块屏时才要资源库的数据（带窗口在哪块屏），收起就不要
 import AppKit
@@ -63,15 +63,15 @@ final class DesktopLibrary: NSObject, NSWindowDelegate {
         follow()
     }
 
-    /// 要撤屏了、屏没了、换成了触摸模式、远程结束：拆掉，不再跟。交回小竖条和浮层的编号
-    func close() -> [UInt32] {
+    /// 要撤屏了、屏没了、换成了触摸模式：拆掉，不再跟。交回小竖条和浮层
+    func close() -> [WindowKey] {
         closed = true
-        let numbers = [tab, panel].numbers
+        let keys = [tab, panel].windowKeys
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
         dismiss(because: "屏撤掉了，或换成了触摸模式")
         tab.close()
         panel.close()
-        return numbers
+        return keys
     }
 
     private func follow() {
@@ -88,10 +88,10 @@ final class DesktopLibrary: NSObject, NSWindowDelegate {
         let desk = state.desks.desks[id]
         guard let display = desk?.display, let screen = Screens.screen(for: display) else {
             // 屏在建、在换，或系统里还没有这块屏：先藏起来，屏好了（屏幕参数变化）再摆
-            dismiss(because: "屏不在了")
-            tab.orderOut(nil)
-            return
+            return hide(because: "屏不在了")
         }
+        // 没人远程（常驻的主屏，或远程刚结束、屏还没撤）：藏起来，下次远程再露
+        guard state.screensInUse else { return hide(because: "远程结束了") }
         layout(on: screen)
         if !tab.isVisible { tab.orderFrontRegardless() }
         guard model.open else { return }
@@ -102,6 +102,11 @@ final class DesktopLibrary: NSObject, NSWindowDelegate {
             closeWhenDone = false
             finish()
         }
+    }
+
+    private func hide(because reason: String) {
+        dismiss(because: reason)
+        tab.orderOut(nil)
     }
 
     /// 小竖条贴可见区（已扣掉菜单栏和摆在这块屏上的程序坞）左边缘、竖直居中；浮层在它右边，以它为中心，四周离可见区留出边距

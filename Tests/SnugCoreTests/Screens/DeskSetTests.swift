@@ -26,12 +26,14 @@ private extension Rig {
         journal.clear()
     }
 
-    /// 收面板那一步记进流水账：被叫到时状态里还有没有这块屏，过一会儿才收好
-    func watchPanels() {
+    /// 收面板那一步记进流水账：被叫到时状态里还有没有这块屏。每块屏一个面板，收掉后过 delay 秒窗口服务器才不再显示它，nil 是一直显示着
+    func watchPanels(hiddenAfter delay: TimeInterval? = 0.1) {
         set.clearPanels = { [unowned self] id in
             journal.add("panels \(id) \(set.state.desks[id]?.display == nil ? "屏不在" : "屏还在")")
-            for _ in 0..<10 { await Task.yield() }
-            journal.add("panels \(id) 收好")
+            let panel = WindowKey(pid: 1, id: id == second ? 901 : 900)
+            windows.add(panel, frame: phoneArea)
+            if let delay { windows.vanish(panel, at: timeline.now + delay) }
+            return [panel]
         }
     }
 
@@ -233,9 +235,25 @@ struct DeskSetTests {
         await rig.readyTwo(behavior)
         rig.timeline.advance(10)
         rig.watchPanels()
+        let start = rig.timeline.now
         rig.set.setWishes([rig.desk.wish])
         await rig.set.idle()
-        #expect(rig.journal.all == ["snapshot", "panels second 屏不在", "panels second 收好", "retire 102", "restore"])
+        #expect(rig.journal.all == ["snapshot", "panels second 屏不在", "retire 102", "restore"])
+        let waited = try #require(rig.displays.retiredAt[102]) - start
+        #expect(waited >= 0.1 && waited < 0.2)
+    }
+
+    @Test("面板一直没收掉：等满 1 秒照样撤屏")
+    func retiresAfterPanelTimeout() async throws {
+        let rig = try Rig()
+        await rig.readyTwo()
+        rig.timeline.advance(10)
+        rig.watchPanels(hiddenAfter: nil)
+        let start = rig.timeline.now
+        rig.set.setWishes([rig.desk.wish])
+        await rig.set.idle()
+        let waited = try #require(rig.displays.retiredAt[102]) - start
+        #expect(waited >= ScreenSet.panelTimeout && waited < ScreenSet.panelTimeout + 0.1)
     }
 
     @Test("几块屏一起撤：每块都是先收好自己的面板再释放")
@@ -246,8 +264,7 @@ struct DeskSetTests {
         rig.watchPanels()
         rig.set.setWishes([])
         await rig.set.idle()
-        #expect(rig.journal.all == ["snapshot", "panels phone 屏不在", "panels phone 收好", "retire 101",
-                                    "panels second 屏不在", "panels second 收好", "retire 102", "restore"])
+        #expect(rig.journal.all == ["snapshot", "panels phone 屏不在", "retire 101", "panels second 屏不在", "retire 102", "restore"])
     }
 
     @Test("换模式、换比例时屏还在，不走撤屏前收面板这一步")

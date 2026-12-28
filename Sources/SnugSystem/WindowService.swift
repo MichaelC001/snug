@@ -313,18 +313,6 @@ public final class WindowService: WindowControl {
         else { Log.warn("窗口服务器没回答窗口查询，先当窗口都还在、照旧显示着") }
     }
 
-    /// Snug 自己刚收起的面板：等窗口服务器真的不再显示它们，最多等 timeout 秒；交回还显示着的。
-    /// AppKit 一收就当它们不在了，窗口服务器那边要晚一点，撤屏要等的是后者（#74）
-    public static func waitHidden(_ panels: [UInt32], timeout: TimeInterval) async -> [UInt32] {
-        let deadline = ProcessInfo.processInfo.systemUptime + timeout
-        var left = panels
-        while true {
-            left = left.filter { if case .present(onscreen: true) = serverInfo(WindowKey(pid: getpid(), id: $0)) { true } else { false } }
-            guard !left.isEmpty, ProcessInfo.processInfo.systemUptime < deadline else { return left }
-            try? await Task.sleep(for: .seconds(0.02))
-        }
-    }
-
     /// 窗口服务器里这个窗口的信息。按编号要描述（FromArray），不用 CGWindowListCopyWindowInfo 的 optionIncludingWindow：
     /// 后者只报此刻显示着的窗口，最小化、App 被隐藏、被 App 收起来、进出全屏的那半秒都报「没有」，会把活着的窗口当成关了（#63，11-25 实测）
     private static func serverInfo(_ window: WindowKey) -> ServerAnswer {

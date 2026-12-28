@@ -1,5 +1,5 @@
 // 桌面模式的屏上 Snug 自己的东西：每块就绪的桌面模式的屏一份 App 资源库（左边缘的小竖条，点开贴在旁边的浮层，见 DesktopLibrary）。
-// 只在有人用 Snug 的屏时有（远程中、等重连、预览自测）：没人远程时这些屏和原版 UU 一样，什么都不多。
+// 只在有人用 Snug 的屏时露着（远程中、等重连、预览自测）：没人远程时这些屏和原版 UU 一样，什么都不多。
 // 和触摸模式的面板（ScreenPanels）平级、互不依赖；对外只经 DesktopIntents 动窗口，读 AppState 和 AppCatalog
 import AppKit
 import SnugCore
@@ -44,15 +44,16 @@ final class DesktopScreens {
         }
     }
 
-    /// 每块就绪的桌面模式的屏都挂，不管远控此刻在推哪块：没被推的屏谁都看不见，挂着无害；在远控里切过去时它已经在了
+    /// 每块就绪的桌面模式的屏都挂，不管远控此刻在推哪块：没被推的屏谁都看不见，挂着无害；在远控里切过去时它已经在了。
+    /// 远程结束时也不在这里拆，由 DesktopLibrary 自己藏起来：拆早了，撤屏时就不知道还要等哪几个面板收好
     private func update() {
-        let ready = state.screensInUse ? Set(state.desks.desks.filter { $0.value.display != nil && $0.value.behavior == .desktop }.keys) : []
+        let ready = Set(state.desks.desks.filter { $0.value.display != nil && $0.value.behavior == .desktop }.keys)
         for id in libraries.keys where !ready.contains(id) { _ = clear(id) }
         for id in ready where libraries[id] == nil {
             libraries[id] = DesktopLibrary(id: id, state: state, catalog: catalog, intents: intents(id))
         }
     }
 
-    /// 这块屏马上要释放：当场收掉它的小竖条和浮层，不等状态变化排队送到。交回收掉的面板的编号
-    func clear(_ id: ScreenID) -> [UInt32] { libraries.removeValue(forKey: id)?.close() ?? [] }
+    /// 这块屏马上要释放：当场收掉它的小竖条和浮层，不等状态变化排队送到。交回收掉的面板
+    func clear(_ id: ScreenID) -> [WindowKey] { libraries.removeValue(forKey: id)?.close() ?? [] }
 }
