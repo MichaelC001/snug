@@ -40,7 +40,7 @@ public final class ScreenSet {
     /// 即将加屏、撤屏，或把被拨动的别的屏设回去：会话层据此暂缓断开判定（屏幕一变，远控的信号会抖一下，UU 实测）
     public var onTopologyChange: (() -> Void)?
     /// 释放一块屏之前，收好 Snug 自己摆在它上面的面板再返回（由界面给）。叫到时 states 里已经没有这块屏，界面不会再往上摆。
-    /// 不能等屏没了再收：窗口服务器会把还露着的面板挪到留下的屏上，留在那里收不掉（#74）
+    /// 不能等屏没了再收：系统会把还露着的面板挪到留下的屏上（实测），有的 Mac 上就此收不掉（#74）
     var clearPanels: ((ScreenID) async -> Void)?
     /// 放在 Snug 屏上的窗口：加屏、撤屏后放回别的窗口时跳过它们（由 DeskSet 给，ScreenSet 不认 Desk）
     var placedWindows: () -> Set<WindowKey> = { [] }

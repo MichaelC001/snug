@@ -55,7 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// 释放一块屏之前：收掉 Snug 摆在它上面的面板，等窗口服务器不再显示它们。
-    /// 面板留到屏没了才收，会被挪到留下的屏上，点不动、收不掉，退出 Snug 才消失（#74）
+    /// 屏没了才收的话，系统已经把面板挪到留下的屏上（实测），有的 Mac 上就此收不掉，退出 Snug 才消失（#74）
     private func clearPanels(on id: ScreenID) async {
         let numbers = (panels?.clear(id) ?? []) + (desktops?.clear(id) ?? [])
         guard !numbers.isEmpty else { return }
