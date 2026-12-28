@@ -12,7 +12,7 @@
 - [演示录制（进行中）](project-demo-recording.md) — 三块屏原画并排，正式素材和粗剪已就绪；全在 footage/（绝不进 git），主人说交接时才交给 kineto
 - [iPhone Duo 内屏比例](project-iphone-duo.md) — 2.11.1 发布（PR #73）：内屏按原生比例、外屏照常扣；#72 已回复，真机待作者验证
 - [UU远程 VIP 与别家远控](project-uu-vip.md) — 12-01 起多屏、虚拟屏纳入 VIP：对外立场以 README 为准、免费版不实测；接不接别家逐家由主人定（连连控 11-30 接入；RustDesk 12-03 随 2.14.0 发布、只支持自建服务器；ToDesk 12-09 随 2.16.0 发布；独立仓 rustdesk-snug 只进社区移植）
-- [#74 面板残留](project-issue74.md) — 远程结束后资源库残留在主屏：先撤屏、后收面板所致，12-27 改成先收再撤（ScreenSet.clearPanels），对照实验通过；Intel 上待发版后报告人复测，确认前不关
+- [#74 面板残留](project-issue74.md) — 远程结束后资源库残留在主屏：先撤屏、后收面板所致，改成先收再撤（ScreenSet.clearPanels），随 2.17.1 发布、已回复；Intel 上待报告人复测，确认前不关
 - [无显示器的 Mac（issue #8，已关）](project-headless-mac.md) — 手机屏会顶掉默认屏，退出入口已发布，替身主屏方案已定、缺实机验证；合盖 MacBook 内建屏被 macOS 关掉（#88、#92）：什么时候关、怎么开回来都已实测，随 2.16.3 发布，#92 等报告人复测后再关；合盖实测的做法
 - [多屏](project-multi-screen.md) — 三条原则、拍板、UU 与 macOS 实测、没做完的、开着的需求与 bug（#67 等材料）；设计记录在 git 历史里
 - [分辨率](project-resolution.md) — #54、#66：11-27 拍板的交互与范围，随 2.10.0 发布、issue 已关；面板变小定为接受；还差真手机上试单指滑动
