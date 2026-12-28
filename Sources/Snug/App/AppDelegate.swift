@@ -4,6 +4,7 @@
 // 刚换了版本（应用内更新后重新打开、手动替换）：弹「关于 Snug」，新版本号一眼可见
 import AppKit
 import SnugCore
+import SnugSystem
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -17,6 +18,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var termSource: (any DispatchSourceSignal)?
     /// 这次是开机自启（登录项拉起的），不是用户亲手打开的
     private var launchedAtLogin = false
+    /// 撤屏前等面板收好最多这么久
+    private static let panelTimeout: TimeInterval = 1
 
     init(paths: SnugPaths, preview: Bool) {
         controller = AppController(paths: paths, preview: preview)
@@ -34,6 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let controller = controller
         panels = ScreenPanels(state: controller.state, catalog: controller.catalog) { ScreenIntents(id: $0, app: controller) }
         desktops = DesktopScreens(state: controller.state, catalog: controller.catalog) { DesktopScreenIntents(id: $0, app: controller) }
+        controller.desks.clearPanels = { [weak self] in await self?.clearPanels(on: $0) }
         handleSIGTERM()
         controller.updater.onNewVersion = { [weak self] userInitiated in self?.router.showUpdate(activating: userInitiated) }
         controller.updater.onInstalled = { [weak self] in self?.quitFlow.userQuit() }
@@ -47,6 +51,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             router.showLegacyNotice { [weak self] in self?.startMonitoring() }
         } else {
             startMonitoring()
+        }
+    }
+
+    /// 释放一块屏之前：收掉 Snug 摆在它上面的面板，等窗口服务器不再显示它们。
+    /// 面板留到屏没了才收，会被挪到留下的屏上，点不动、收不掉，退出 Snug 才消失（#74）
+    private func clearPanels(on id: ScreenID) async {
+        let numbers = (panels?.clear(id) ?? []) + (desktops?.clear(id) ?? [])
+        guard !numbers.isEmpty else { return }
+        let started = ProcessInfo.processInfo.systemUptime
+        let left = await WindowService.waitHidden(numbers, timeout: Self.panelTimeout)
+        let took = Int((ProcessInfo.processInfo.systemUptime - started) * 1000)
+        if left.isEmpty {
+            Log.info("撤屏前收好了屏（\(id)）上的 \(numbers.count) 个面板（\(took)ms）")
+        } else {
+            Log.warn("撤屏前屏（\(id)）上的面板等了 \(took)ms 还有 \(left.count) 个没收掉，照样撤屏，可能会留在别的屏上")
         }
     }
 

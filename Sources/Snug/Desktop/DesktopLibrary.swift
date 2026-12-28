@@ -63,13 +63,15 @@ final class DesktopLibrary: NSObject, NSWindowDelegate {
         follow()
     }
 
-    /// 屏没了、换成了触摸模式、远程结束：拆掉，不再跟
-    func close() {
+    /// 要撤屏了、屏没了、换成了触摸模式、远程结束：拆掉，不再跟。交回小竖条和浮层的编号
+    func close() -> [UInt32] {
         closed = true
+        let numbers = [tab, panel].numbers
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
         dismiss(because: "屏撤掉了，或换成了触摸模式")
         tab.close()
         panel.close()
+        return numbers
     }
 
     private func follow() {

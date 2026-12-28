@@ -47,11 +47,12 @@ final class DesktopScreens {
     /// 每块就绪的桌面模式的屏都挂，不管远控此刻在推哪块：没被推的屏谁都看不见，挂着无害；在远控里切过去时它已经在了
     private func update() {
         let ready = state.screensInUse ? Set(state.desks.desks.filter { $0.value.display != nil && $0.value.behavior == .desktop }.keys) : []
-        for id in libraries.keys where !ready.contains(id) {
-            libraries.removeValue(forKey: id)?.close()
-        }
+        for id in libraries.keys where !ready.contains(id) { _ = clear(id) }
         for id in ready where libraries[id] == nil {
             libraries[id] = DesktopLibrary(id: id, state: state, catalog: catalog, intents: intents(id))
         }
     }
+
+    /// 这块屏马上要释放：当场收掉它的小竖条和浮层，不等状态变化排队送到。交回收掉的面板的编号
+    func clear(_ id: ScreenID) -> [UInt32] { libraries.removeValue(forKey: id)?.close() ?? [] }
 }

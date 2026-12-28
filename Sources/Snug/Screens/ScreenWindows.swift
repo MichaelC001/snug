@@ -1,7 +1,7 @@
 // 触摸模式的屏上 Snug 自己的面板，每块屏一组（ScreenPanels 跟着屏幕列表建、拆；桌面模式的资源库另见 DesktopScreens）：
 // 盖满整块屏的 App 资源库，窗口放上来后底部的小横条；开着截图键时还有截图后浮在小横条上方的缩略图或提示，
 // 以及裁剪时盖满整块屏的裁剪界面。
-// 跟着这块屏的 Desk 状态走：屏在才建，列表该露就露、该收就收，屏幕一变（含换档）就重新摆位置。
+// 跟着这块屏的 Desk 状态走：屏在才建，列表该露就露、该收就收，屏幕一变（含换档）就重新摆位置；撤屏前由 clear 当场收掉。
 // 面板不抢焦点（点它不会激活 Snug），所有桌面都在，盖在这块屏的菜单栏之上；
 // 只在搜索、选型号时临时接收键盘（TouchPages.needsKeys），用完就还回去，手机上的键盘输入平时留给放上来的窗口
 import AppKit
@@ -41,6 +41,9 @@ final class ScreenPanels {
             panels[id] = ScreenWindows(id: id, state: state, catalog: catalog, intents: intents(id))
         }
     }
+
+    /// 这块屏马上要释放：当场收掉它的面板，不等状态变化排队送到。交回收掉的面板的编号
+    func clear(_ id: ScreenID) -> [UInt32] { panels[id]?.clear() ?? [] }
 }
 
 @MainActor
@@ -80,6 +83,13 @@ final class ScreenWindows {
         closed = true
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
         tearDown(because: "这块屏不在列表里了，或不再是触摸模式")
+    }
+
+    /// 屏马上要释放：收掉面板，交回它们的编号。照旧跟着：又要这块屏时，屏一就绪就重新建
+    func clear() -> [UInt32] {
+        let numbers = [list, homeBar, overlay, cropPanel].numbers
+        tearDown(because: "要撤屏了")
+        return numbers
     }
 
     /// 截图浮层只在截图的那块屏上

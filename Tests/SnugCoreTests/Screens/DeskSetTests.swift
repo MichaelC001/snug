@@ -26,6 +26,15 @@ private extension Rig {
         journal.clear()
     }
 
+    /// 收面板那一步记进流水账：被叫到时状态里还有没有这块屏，过一会儿才收好
+    func watchPanels() {
+        set.clearPanels = { [unowned self] id in
+            journal.add("panels \(id) \(set.state.desks[id]?.display == nil ? "屏不在" : "屏还在")")
+            for _ in 0..<10 { await Task.yield() }
+            journal.add("panels \(id) 收好")
+        }
+    }
+
     func placed(on id: ScreenID) -> WindowInfo? { set.state.desks[id]?.touch?.placed?.window }
     func record(of id: ScreenID) -> PlacedRecord? { RestoreRecord<PlacedRecord>(url: paths.placedRecord(for: id)).pending() }
     /// 桌面模式的屏上挪过来的这个窗口的那份账
@@ -216,6 +225,44 @@ struct DeskSetTests {
         #expect(rig.windows.window(ghostty.key)?.frame == ghosttyHome)
         // 清场在撤屏之前（∅：这块屏没记账），挪完的位置记进撤屏前的快照，善后不会把它们挪回去
         #expect(rig.journal.all == ["move 40 \(main.centered(memoFrame.size).short) ∅", "move 41 \(main.short) ∅", "snapshot", "retire 102", "restore"])
+    }
+
+    @Test("撤屏前先收 Snug 自己的面板：这块屏先从状态里去掉，等面板收好才释放，留下的屏不收（#74）", arguments: ScreenBehavior.allCases)
+    func clearsPanelsBeforeRetire(_ behavior: ScreenBehavior) async throws {
+        let rig = try Rig()
+        await rig.readyTwo(behavior)
+        rig.timeline.advance(10)
+        rig.watchPanels()
+        rig.set.setWishes([rig.desk.wish])
+        await rig.set.idle()
+        #expect(rig.journal.all == ["snapshot", "panels second 屏不在", "panels second 收好", "retire 102", "restore"])
+    }
+
+    @Test("几块屏一起撤：每块都是先收好自己的面板再释放")
+    func clearsPanelsOfEachScreen() async throws {
+        let rig = try Rig()
+        await rig.readyTwo(.desktop)
+        rig.timeline.advance(10)
+        rig.watchPanels()
+        rig.set.setWishes([])
+        await rig.set.idle()
+        #expect(rig.journal.all == ["snapshot", "panels phone 屏不在", "panels phone 收好", "retire 101",
+                                    "panels second 屏不在", "panels second 收好", "retire 102", "restore"])
+    }
+
+    @Test("换模式、换比例时屏还在，不走撤屏前收面板这一步")
+    func keepsPanelsWhileScreenStays() async throws {
+        let rig = try Rig()
+        await rig.readyTwo(.desktop)
+        rig.watchPanels()
+        var wish = rig.secondWish(.touch)
+        rig.set.setWishes([rig.desk.wish, wish])
+        await rig.set.idle()
+        wish.fit = ScreenFit(ratio: 1.6)
+        rig.set.setWishes([rig.desk.wish, wish])
+        await rig.set.idle()
+        #expect(rig.journal.all.contains { $0.hasPrefix("reshape 102") })
+        #expect(!rig.journal.all.contains { $0.hasPrefix("panels") })
     }
 
     @Test("退出 App：它在各块屏上的窗口都先放回原位")

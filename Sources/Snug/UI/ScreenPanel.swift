@@ -32,6 +32,11 @@ final class ScreenPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
+extension Sequence<ScreenPanel?> {
+    /// 窗口服务器给它们的编号。面板收掉、放掉以后照样能按编号查；没摆上去过的没有编号
+    @MainActor var numbers: [UInt32] { compactMap { $0.flatMap { UInt32(exactly: $0.windowNumber) } }.filter { $0 > 0 } }
+}
+
 /// 面板不是键盘焦点，第一下点击也要直接生效
 final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
