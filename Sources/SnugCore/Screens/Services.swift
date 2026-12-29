@@ -17,7 +17,7 @@ public protocol VirtualDisplays: AnyObject {
     func retire(_ id: DisplayID) async -> Bool
     /// 这块屏还在不在线（撤掉的屏真下线了没有）
     func isOnline(_ id: DisplayID) -> Bool
-    /// 此刻是哪一档（2 倍模式的宽度，点）；不是 2 倍、或屏不在了返回 nil
+    /// 此刻是哪一档（2 倍模式未旋转时的宽度，点）；不是 2 倍、或屏不在了返回 nil
     func width(_ id: DisplayID) -> Int?
     /// 换到这一档的 2 倍模式（高按这块屏现在的比例），等界面认到新尺寸再返回。换不成只记日志：窗口照样能用，只是没铺满
     func setWidth(_ id: DisplayID, _ width: Int) async

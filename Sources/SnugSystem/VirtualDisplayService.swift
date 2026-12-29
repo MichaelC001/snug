@@ -86,9 +86,9 @@ public final class VirtualDisplayService: VirtualDisplays {
         fits[id] = fit
         let started = ProcessInfo.processInfo.systemUptime
         // 系统列出新档位要一会儿：列出来之前帮手找不到这一档。等不到也照样去切，切不成 setWidth 会记下来
-        let base = fit.size(width: fit.baseWidth)
         let listed = await poll(timeout: Self.modesTimeout, every: 0.1) {
-            DisplayMode.hasHiDPI(id, width: Int(base.width), height: Int(base.height))
+            let base = fit.size(width: fit.baseWidth, transposed: self.transposed(id))
+            return DisplayMode.hasHiDPI(id, width: Int(base.width), height: Int(base.height))
         }
         if !listed {
             Log.warn("屏 #\(id) 换了模式表，\(Int(Self.modesTimeout)) 秒内系统没列出 \(fit) 的 2 倍模式，照样去切")
@@ -101,8 +101,13 @@ public final class VirtualDisplayService: VirtualDisplays {
 
     public func fit(_ id: DisplayID) -> ScreenFit? { fits[id] }
 
+    private func transposed(_ id: DisplayID) -> Bool {
+        let angle = DisplayRotation.current(id)
+        return angle == 90 || angle == 270
+    }
+
     public func width(_ id: DisplayID) -> Int? {
-        DisplayMode.hiDPIWidth(id)
+        DisplayMode.hiDPIWidth(id, transposed: transposed(id))
     }
 
     public func setWidth(_ id: DisplayID, _ width: Int) async {
@@ -111,14 +116,15 @@ public final class VirtualDisplayService: VirtualDisplays {
             return
         }
         let from = DisplayMode.describe(id)
-        let size = fit.size(width: width)
-        let status = await runHelper(ModeTarget.hiDPI(width: width, height: Int(size.height)).arguments(display: id))
+        let size = fit.size(width: width, transposed: transposed(id))
+        let target = ModeTarget.hiDPI(width: Int(size.width), height: Int(size.height))
+        let status = await runHelper(target.arguments(display: id))
         guard status == 0 else {
             Log.warn("屏 #\(id) 换不到 \(width) 宽（帮手退出码 \(status.map(String.init) ?? "启动失败")），现在 \(DisplayMode.describe(id))")
             return
         }
         let switched = await poll(timeout: Self.screenUpdateTimeout, every: 0.05) {
-            self.width(id) == width && Screens.screen(for: id)?.frame.width == CGFloat(width)
+            self.width(id) == width && Screens.screen(for: id)?.frame.size == size
         }
         if switched {
             Log.info("屏 #\(id) 换到 \(width) 宽（原来 \(from)）")

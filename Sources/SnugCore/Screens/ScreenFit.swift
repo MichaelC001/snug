@@ -173,9 +173,10 @@ public struct ScreenFit: Hashable, Sendable, CustomStringConvertible {
         return widths.filter { $0.isMultiple(of: 2) || !all.contains(($0 + 1) / 2) }
     }
 
-    /// 这一档的逻辑尺寸（点）
-    public func size(width: Int) -> CGSize {
-        CGSize(width: CGFloat(width), height: (Double(width) * ratio).rounded())
+    /// 档位按建屏时的宽度记。远控把屏转了 90° 或 270° 时，系统列出的模式宽高互换。
+    public func size(width: Int, transposed: Bool = false) -> CGSize {
+        let height = (Double(width) * ratio).rounded()
+        return transposed ? CGSize(width: height, height: CGFloat(width)) : CGSize(width: CGFloat(width), height: height)
     }
 
     /// 日志里的样子：基准尺寸
@@ -198,12 +199,12 @@ public struct ScreenFit: Hashable, Sendable, CustomStringConvertible {
     /// 装得下 content（窗口挂着的 sheet）的最窄一档，最宽一档也装不下就用最宽一档。area 是 current 这一档读到的可放区域（让出了小横条），
     /// 换算到各档再比：屏的宽高跟着档位变，菜单栏不变，小横条按那一档的大小让。只看 content 多大、不看屏停在哪一档，
     /// 所以停在哪一档算出来都一样：sheet 变小、收起都换得回来，也不会在两档之间来回换
-    public func width(holding content: CGSize, area: CGSize, at current: Int) -> Int {
-        let from = size(width: current)
+    public func width(holding content: CGSize, area: CGSize, at current: Int, transposed: Bool = false) -> Int {
+        let from = size(width: current, transposed: transposed)
         // 可放区域比整屏少的那部分里，菜单栏（和挡着的程序坞）不跟着档位变
         let fixed = CGSize(width: from.width - area.width, height: from.height - Self.homeBarHeight(screen: from) - area.height)
         return widths.first { width in
-            let screen = size(width: width)
+            let screen = size(width: width, transposed: transposed)
             return content.width <= screen.width - fixed.width
                 && content.height <= screen.height - Self.homeBarHeight(screen: screen) - fixed.height
         } ?? widths.last ?? current

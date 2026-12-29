@@ -10,6 +10,25 @@ struct ScreenFitTests {
     private let baseArea = CGSize(width: 540, height: 897)
     private let fit = ScreenFit.standard
 
+    @Test("UU 把手机屏转成横向后，540 和 1080 档按旋转后的尺寸换档")
+    func rotatedPhoneModes() {
+        let phone = ScreenFit(device: DeviceScreen(width: 1290, height: 2796, points: 430), kind: .phone,
+                              orientation: .portrait, viewport: RemoteViewport(phonePortrait: .init(vertical: 182)))
+        #expect(phone.size(width: 540, transposed: true) == CGSize(width: 942, height: 540))
+        #expect(phone.size(width: 1080, transposed: true) == CGSize(width: 1884, height: 1080))
+        #expect(phone.size(width: 540) == CGSize(width: 540, height: 942))
+    }
+
+    @Test("转屏后按实际可放区域选 sheet 的档位，放大后仍选同一档")
+    func rotatedSheet() {
+        for width in [540, 720, 1080] {
+            let screen = fit.size(width: width, transposed: true)
+            let area = CGSize(width: screen.width, height: screen.height - 25 - ScreenFit.homeBarHeight(screen: screen))
+            let panel = CGSize(width: 1000, height: 448)
+            #expect(fit.width(holding: panel, area: area, at: width, transposed: true) == 570)
+        }
+    }
+
     @Test("设计尺寸 540×950：档位 540 到 1080、每 10 点一档、比例都一样")
     func standard() {
         #expect(fit.size(width: 540) == CGSize(width: 540, height: 950))
