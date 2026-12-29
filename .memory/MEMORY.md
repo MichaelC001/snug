@@ -5,15 +5,16 @@
 - [iOS skill 路由](skill-routing-ios.md) — SwiftUI 视图与 iOS 验证闭环对应的 skill
 - [项目定位](project-positioning.md) — 承接的自有项目，保留原作者版权与致谢；2.0.0 已发布，本地数据格式变更要带迁移
 - [产品](project-product.md) — 目标与已拍板的取舍：设主屏可选且常驻、程序坞不落到 Snug 屏（底部拦底边、两侧挪屏，模块 Sources/Dock；不开自动隐藏）、屏幕模式与设备解耦（每块屏一个开关，2.12.0 已发布）、字号分手机平板两档、一块屏不换方向、资源库、截图、按机型定比例（每块屏贴合一家「适配远控」）、Mac 自己的屏可选开手势（#96，默认关）、边界扩到电脑；移植和 macOS 13 不合进来
-- [实测坑](project-phone-screen.md) — 远控更新先跑 remote-check <家>（欠核对：UU 4.48.4、连连控 4.4.2、CrossDesk 1.7.13）；UU 推流规律、系统按组记模式、真机自测只从访达重开正式版、ColorSync、App 实测（含打开、存储面板 #89）；窗口在不在只能按编号查（#63）、收起来的窗口辅助功能够不着；辅助功能要关沙箱、合成事件进不了面板；UU、ToDesk 断开会自动锁屏，抢焦点的实测要主人在场；程序坞搬家用合成事件就能复现；Snug 屏变暗先查调光软件（#87）；台前调度判窗口框读辅助功能（#91）、只动脚本自己建的窗口
+- [实测坑](project-phone-screen.md) — 远控更新先跑 remote-check <家>（欠核对：UU 4.53.1、连连控 4.4.2、CrossDesk 1.7.13）；UU 推流规律、系统按组记模式、真机自测只从访达重开正式版、ColorSync、App 实测（含打开、存储面板 #89）；窗口在不在只能按编号查（#63）、收起来的窗口辅助功能够不着；辅助功能要关沙箱、合成事件进不了面板；UU、ToDesk 断开会自动锁屏，抢焦点的实测要主人在场；程序坞搬家用合成事件就能复现；Snug 屏变暗先查调光软件（#87）；台前调度判窗口框读辅助功能（#91）、只动脚本自己建的窗口
 - [命令行](project-cli.md) — snug <分组> <命令>（dev、release、ops、self）；新步骤加成分组命令、不另起脚本；生成的都在 .snug/；self link 只放软链；CI 只调门禁和打 App，新检查加进门禁，只要 Xcode
 - [发版](project-release.md) — 只走 snug release；个人 Developer ID（29898YBGWD）公证；gh 绑定 zephyr4123 并写明 -R；版本号与更新日志口径；发版后不替主人装；比较日期别用 <=、>=（27.2 测试版会崩）；测试版从 .snug/build 跑着，发版后会误报「签名不符」；12-13 已收录于 Homebrew，新版本自动跟进
 - [国内源与 README](project-domestic-mirror.md) — dl.zephyrxiang.com/snug/；看下载量（snug ops stats 自己同步日志）；证书 2027-03-22 到期（台账在个人网站仓库）；README 结构、截图规格、camo 的坑；GitHub 简介随 README 同步改
 - [演示录制（进行中）](project-demo-recording.md) — 三块屏原画并排，正式素材和粗剪已就绪；全在 footage/（绝不进 git），主人说交接时才交给 kineto
 - [iPhone Duo 内屏比例](project-iphone-duo.md) — 2.11.1 发布（PR #73）：内屏按原生比例、外屏照常扣；#72 已回复，真机待作者验证
 - [UU远程 VIP 与别家远控](project-uu-vip.md) — 12-01 起多屏、虚拟屏纳入 VIP：对外立场以 README 为准、免费版不实测；接不接别家逐家由主人定（连连控 11-30 接入；RustDesk 12-03 随 2.14.0 发布、只支持自建服务器；ToDesk 12-09 随 2.16.0 发布；独立仓 rustdesk-snug 只进社区移植）
-- [#74 面板残留](project-issue74.md) — 远程结束后资源库残留在主屏：先撤屏、后收面板所致，改成先收再撤（ScreenSet.clearPanels），随 2.17.1 发布，报告人在 Intel 上复测通过，已关；发布后的补改随下个版本出
-- [PR #97 屏被转成竖的](project-pr97.md) — macOS 按屏组记旋转角度，外接屏已复现、接口能转回来；改法在本地分支 pr-97，等作者确认内建屏的角度，确认前不合
+- [#74 面板残留](project-issue74.md) — 远程结束后资源库残留在主屏：先撤屏、后收面板所致，改成先收再撤（ScreenSet.clearPanels），随 2.17.1 发布，报告人在 Intel 上复测通过，已关；发布后的补改随 2.17.2 发布
+- [PR #97 屏被转成竖的](project-pr97.md) — UU 手机端切换横竖屏会转 Mac 的屏，macOS 按屏组记角度；已修好、随 2.17.2 发布；实测结论与没处理的情形
+- [#98 首屏比例异常](project-issue98.md) — 息屏锁屏一阵后连 UU，第一块屏先是空的 Snug 比例；三种可能与日志判别法，等报告人贴日志
 - [无显示器的 Mac（issue #8，已关）](project-headless-mac.md) — 手机屏会顶掉默认屏，退出入口已发布，替身主屏方案已定、缺实机验证；合盖 MacBook 内建屏被 macOS 关掉（#88、#92）：什么时候关、怎么开回来都已实测，随 2.16.3 发布，#92 等报告人复测后再关；合盖实测的做法
 - [多屏](project-multi-screen.md) — 三条原则、拍板、UU 与 macOS 实测、没做完的、开着的需求与 bug（#67 等材料）；设计记录在 git 历史里
 - [分辨率](project-resolution.md) — #54、#66：11-27 拍板的交互与范围，随 2.10.0 发布、issue 已关；面板变小定为接受；还差真手机上试单指滑动
