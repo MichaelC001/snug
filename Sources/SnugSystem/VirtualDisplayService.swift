@@ -2,7 +2,7 @@
 // - 建屏时把 ScreenFit 的每一档都登记成模式，hiDPI 打开，像素上限（ScreenSpec.maxPixels）框住所有档位：每一档都有 2 倍模式
 // - 换比例在线换模式表（约 0.2 秒，屏不掉线、编号不变），系统随即跳到最宽一档，再切回基准宽度
 // - 系统上线时用它记着的那一档（第一次是最宽的），所以上线后切回基准宽度
-// - 换档交给帮手进程（主程序亲自切会让释放拖 40 秒以上）；把被 macOS 拨动的别的屏设回去、合着盖时把内建屏开回来也交给它
+// - 换档交给帮手进程（主程序亲自切会让释放拖 40 秒以上）；把被 macOS 拨动、转了方向的别的屏设回去，合着盖时把内建屏开回来也交给它
 // - 释放后通常 0.1 秒下线；显示器睡着（Mac 锁屏）时要等唤醒才下线，撤屏后的善后由 ScreenSet 等它真下线再做
 // - 建好不上线就换备用身份
 // - 在主线程建和释放；释放时不能留局部强引用，否则不会真正释放
@@ -20,11 +20,13 @@ public final class VirtualDisplayService: VirtualDisplays {
     static let screenUpdateTimeout: TimeInterval = 2
     /// 换了模式表等系统列出新档位最多这么久
     static let modesTimeout: TimeInterval = 3
+    /// 转方向时接口马上返回，屏随后才转：等它转完最多这么久
+    static let rotationTimeout: TimeInterval = 5
 
     private var displays: [DisplayID: CGVirtualDisplay] = [:]
     /// 每块屏登记的是哪个比例的档位：换档时按它算高
     private var fits: [DisplayID: ScreenFit] = [:]
-    /// 帮手进程：就是 Snug 自己，带 --set-mode / --restore-mode / --turn-on 运行
+    /// 帮手进程：就是 Snug 自己，带 --set-mode / --restore-mode / --rotate / --turn-on 运行
     private let helper: URL
 
     public init(helper: URL) { self.helper = helper }
@@ -147,7 +149,7 @@ public final class VirtualDisplayService: VirtualDisplays {
     public func otherDisplays() -> [OtherDisplay] {
         (Screens.standalone() ?? []).filter { displays[$0] == nil }.compactMap { id in
             DisplayMode.current(id).map { OtherDisplay(id: id, name: Screens.name(of: id), mode: $0, bounds: CGDisplayBounds(id),
-                                                  asleep: CGDisplayIsAsleep(id) != 0) }
+                                                  rotation: DisplayRotation.current(id), asleep: CGDisplayIsAsleep(id) != 0) }
         }
     }
 
@@ -170,6 +172,17 @@ public final class VirtualDisplayService: VirtualDisplays {
             return false
         }
         return true
+    }
+
+    public func rotate(_ id: DisplayID, to degrees: Int) async {
+        let status = await runHelper(LaunchMode.rotateArguments(display: id, to: degrees))
+        guard status == 0 else {
+            Log.warn("「\(Screens.name(of: id))」转不回 \(degrees) 度（帮手退出码 \(status.map(String.init) ?? "启动失败")），现在 \(DisplayRotation.current(id)) 度")
+            return
+        }
+        if await !poll(timeout: Self.rotationTimeout, every: 0.1, until: { DisplayRotation.current(id) == degrees }) {
+            Log.warn("帮手说「\(Screens.name(of: id))」转回了 \(degrees) 度，\(Int(Self.rotationTimeout)) 秒后还是 \(DisplayRotation.current(id)) 度")
+        }
     }
 
     /// 成功时帮手自己记一行（「[帮手] 切屏幕 …：已切换」）
@@ -226,7 +239,7 @@ public final class VirtualDisplayService: VirtualDisplays {
 
     private static func isOnline(_ id: DisplayID) -> Bool { Screens.online()?.contains(id) == true }
 
-    /// 起帮手进程改一块屏的配置（切模式、开内建屏），等它退出；返回退出码，起不来返回 nil。
+    /// 起帮手进程改一块屏的配置（切模式、转方向、开内建屏），等它退出；返回退出码，起不来返回 nil。
     /// 最多等 helperTimeout：帮手卡在屏幕配置里不退出，就结束它（本来就是尽力而为），不能让建屏和整条调度队一直等
     private func runHelper(_ arguments: [String]) async -> Int32? {
         let process = Process()

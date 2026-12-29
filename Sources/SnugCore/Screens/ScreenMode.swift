@@ -28,10 +28,6 @@ public struct ScreenMode: Equatable, Sendable, CustomStringConvertible {
             && pixelHeight == other.pixelHeight && abs(refreshRate - other.refreshRate) < 0.01
     }
 
-    func isTransposed(from other: ScreenMode) -> Bool {
-        width != height && width == other.height && height == other.width
-    }
-
     public var description: String {
         let scale = pixelWidth == width ? " " : pixelWidth == 2 * width ? "（2 倍）" : "（\(pixelWidth)x\(pixelHeight) 像素）"
         let hz = refreshRate.rounded() == refreshRate ? String(Int(refreshRate)) : String(format: "%.2f", refreshRate)
@@ -78,14 +74,17 @@ public struct OtherDisplay: Equatable, Sendable {
     /// 在全局坐标里的位置（左上原点）。macOS 给 Snug 的屏让地方、套用它给这组屏幕记的排布时会挪它，屏上的窗口跟着走；
     /// 后一种善后时摆回去（ScreenSet.restorePositions）
     public var bounds: CGRect
+    /// 顺时针转了多少度（0、90、180、270）。转了 90、270 度时，模式和 bounds 都是转过以后的宽高
+    public var rotation: Int
     /// 睡着了（Mac 锁屏后几秒显示器就睡）：这时改不了模式
     public var asleep: Bool
 
-    public init(id: DisplayID, name: String, mode: ScreenMode, bounds: CGRect, asleep: Bool = false) {
+    public init(id: DisplayID, name: String, mode: ScreenMode, bounds: CGRect, rotation: Int = 0, asleep: Bool = false) {
         self.id = id
         self.name = name
         self.mode = mode
         self.bounds = bounds
+        self.rotation = rotation
         self.asleep = asleep
     }
 }

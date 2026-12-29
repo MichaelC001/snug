@@ -395,27 +395,3 @@ struct ScreenSetModeTests {
         #expect(ScreenSet.drift(was: [other(5, external)], now: [other(5, main)], fixed: []).moves.isEmpty)
     }
 }
-
-extension ScreenSetModeTests {
-    @Test("加屏后横屏模式不可用，撤屏沿用横屏窗口，并按屏幕位移平移")
-    func recoverLandscape() {
-        let key = WindowKey(pid: 1, id: 1)
-        let frame = CGRect(x: 0, y: 31, width: 1440, height: 869)
-        let original = ScreenMode(ioModeID: 8, width: 1440, height: 900, pixelWidth: 2880, pixelHeight: 1800, refreshRate: 60)
-        let display = OtherDisplay(id: 1, name: "LCD", mode: original, bounds: CGRect(x: 0, y: 0, width: 1440, height: 900))
-        let saved = ScreenSet.Surroundings(windows: [key: frame], others: [display], snug: [:])
-        var current = display
-        current.mode = ScreenMode(ioModeID: 9, width: 900, height: 1440, pixelWidth: 1800, pixelHeight: 2880, refreshRate: 60)
-        current.bounds = CGRect(x: 100, y: 0, width: 900, height: 1440)
-        let narrow = CGRect(x: 100, y: 31, width: 900, height: 869)
-        var target = ScreenSet.Surroundings(windows: [key: narrow], others: [current], snug: [:])
-        target.recoverOrientation(from: saved)
-        #expect(target.others.first?.mode == original)
-        #expect(target.windows[key] == frame.offsetBy(dx: 100, dy: 0))
-
-        target.others = [display]
-        target.windows[key] = narrow
-        target.recoverOrientation(from: saved)
-        #expect(target.windows[key] == narrow)
-    }
-}

@@ -42,6 +42,11 @@ case .setMode(let display, let target):
         let outcome = DisplayMode.apply(target, to: display)
         return ("切屏幕 #\(display) 到 \(target)：\(outcome)", outcome == .switched)
     }
+case .rotate(let display, let degrees):
+    runAsHelper {
+        let result = DisplayRotation.apply(degrees, to: display)
+        return ("转屏幕 #\(display) 到 \(degrees) 度：\(result == .success ? "已转" : "没转成（CGError=\(result.rawValue)）")", result == .success)
+    }
 case .turnOn(let display):
     runAsHelper {
         let result = Lid.turnOn(display)

@@ -30,6 +30,8 @@ public protocol VirtualDisplays: AnyObject {
     func mainArea() -> CGRect?
     /// 别的屏（Snug 建的屏以外的）此刻的样子。加屏、撤屏前记下：macOS 一换屏幕组合，就把别的屏拨回它给新组合记的模式
     func otherDisplays() -> [OtherDisplay]
+    /// 把一块别的屏转回这个角度（交给帮手进程），等它转完。转不成只记日志
+    func rotate(_ id: DisplayID, to degrees: Int) async
     /// 把一块别的屏设回这个模式（交给帮手进程），permanently 时连永久配置一起写。设不成只记日志
     func setMode(_ id: DisplayID, _ mode: ScreenMode, permanently: Bool) async
     /// 盖子合着时此刻的屏；开着盖、没有盖子的 Mac 返回 nil
