@@ -28,6 +28,10 @@ public struct ScreenMode: Equatable, Sendable, CustomStringConvertible {
             && pixelHeight == other.pixelHeight && abs(refreshRate - other.refreshRate) < 0.01
     }
 
+    func isTransposed(from other: ScreenMode) -> Bool {
+        width != height && width == other.height && height == other.width
+    }
+
     public var description: String {
         let scale = pixelWidth == width ? " " : pixelWidth == 2 * width ? "（2 倍）" : "（\(pixelWidth)x\(pixelHeight) 像素）"
         let hz = refreshRate.rounded() == refreshRate ? String(Int(refreshRate)) : String(format: "%.2f", refreshRate)

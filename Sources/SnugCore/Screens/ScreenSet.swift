@@ -239,11 +239,28 @@ public final class ScreenSet {
 
     /// Snug 的屏以外的一切：窗口在哪、别的屏是什么模式。macOS 一换屏幕组合就会动它们：把窗口挪来挪去，
     /// 把别的屏拨回它给新的这组屏幕记的模式（远程期间主屏被临时改成 30Hz，撤屏时又被拨回 30Hz，issue #13）
-    private struct Surroundings {
+    // 加屏后原来的横屏模式可能暂时从系统列表消失。保留当时的布局，直到撤屏后能恢复。
+    private var orientationBaselines: [DisplayID: Surroundings] = [:]
+
+    struct Surroundings {
         var windows: [WindowKey: CGRect]
         var others: [OtherDisplay]
         /// 当时在的 Snug 屏在哪：系统挪屏让地方时不分是不是 Snug 的，留着的那几块上的窗口也要跟着平移
         var snug: [DisplayID: CGRect]
+
+        mutating func recoverOrientation(from saved: Surroundings) {
+            for i in others.indices {
+                let current = others[i]
+                guard let old = saved.others.first(where: { $0.id == current.id }),
+                      old.mode.isTransposed(from: current.mode) else { continue }
+                others[i].mode = old.mode
+                for (key, frame) in saved.windows where windows[key] != nil
+                    && old.bounds.contains(CGPoint(x: frame.midX, y: frame.midY)) {
+                    windows[key] = frame.offsetBy(dx: current.bounds.minX - old.bounds.minX,
+                                                  dy: current.bounds.minY - old.bounds.minY)
+                }
+            }
+        }
     }
 
     private struct Retiring {
@@ -273,6 +290,8 @@ public final class ScreenSet {
     private func settle(_ before: Surroundings, after change: String, permanently: Bool) async {
         await timeline.sleep(Self.topologySettle)
         await recoverBuiltin()
+        var before = before
+        for saved in orientationBaselines.values { before.recoverOrientation(from: saved) }
         let now = Dictionary(displays.otherDisplays().map { ($0.id, $0.mode) }, uniquingKeysWith: { first, _ in first })
         let drifted = before.others.compactMap { was in now[was.id].flatMap { $0.isSame(as: was.mode) ? nil : (was, $0) } }
         if !drifted.isEmpty {
@@ -282,6 +301,23 @@ public final class ScreenSet {
             for (was, _) in drifted { await displays.setMode(was.id, was.mode, permanently: permanently) }
             await timeline.sleep(Self.topologySettle)
         }
+        // 等系统更新可用模式列表后再读一次。只重试仍然横竖颠倒的屏，避免重复写入正确配置。
+        for (was, _) in drifted {
+            guard let actual = displays.otherDisplays().first(where: { $0.id == was.id && !$0.asleep }),
+                  actual.mode.isTransposed(from: was.mode) else { continue }
+            await displays.setMode(was.id, was.mode, permanently: permanently)
+            await timeline.sleep(Self.topologySettle)
+            if let result = displays.otherDisplays().first(where: { $0.id == was.id }),
+               !result.mode.isSame(as: was.mode) {
+                Log.warn("「\(was.name)」重试后仍是 \(result.mode)，目标 \(was.mode)")
+                if orientationBaselines[was.id] == nil {
+                    var saved = before
+                    saved.others = [was]
+                    orientationBaselines[was.id] = saved
+                }
+            }
+        }
+        if live.isEmpty { orientationBaselines.removeAll() }
         await restorePositions(before, after: change)
         var was = Dictionary(before.others.map { ($0.id, $0.bounds) }, uniquingKeysWith: { first, _ in first })
         var at = Dictionary(displays.otherDisplays().map { ($0.id, $0.bounds) }, uniquingKeysWith: { first, _ in first })
