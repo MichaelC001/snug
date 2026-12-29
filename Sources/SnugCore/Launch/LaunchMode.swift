@@ -30,6 +30,8 @@ public enum LaunchMode: Equatable, Sendable {
     /// 帮手模式：把一块屏切到 target 后立即退出（Snug 的屏换档，或把加屏、撤屏时被 macOS 拨动的屏设回去）。
     /// 目标由主程序算好传来，帮手不读配置。主程序亲自切模式，Snug 的屏释放时会拖 40 秒以上才下线；交给短命的子进程切就没有这个问题
     case setMode(display: DisplayID, to: ModeTarget)
+    /// 帮手模式：把一块屏转到这个角度，立即退出（加屏、撤屏时被 macOS 转了方向的屏转回去）
+    case rotate(display: DisplayID, to: Int)
     /// 帮手模式：把合着盖时被 macOS 关掉的内建屏开回来，立即退出。和切模式一样交给短命的子进程：显示器睡着时这一步会卡十几秒，
     /// 卡住了能结束它；主程序亲自开会不会拖住 Snug 的屏释放，没测
     case turnOn(display: DisplayID)
@@ -37,6 +39,7 @@ public enum LaunchMode: Equatable, Sendable {
     case probeScreens([ProbeScreen])
 
     /// 交给帮手的命令行参数（切模式的在 ModeTarget.arguments）
+    public static func rotateArguments(display: DisplayID, to degrees: Int) -> [String] { ["--rotate", "\(display)", "\(degrees)"] }
     public static func turnOnArguments(display: DisplayID) -> [String] { ["--turn-on", "\(display)"] }
 
     /// 兼容自检默认回看几小时、最多回看几小时
@@ -57,6 +60,7 @@ public enum LaunchMode: Equatable, Sendable {
           --set-mode <屏幕编号> <宽> <高>   把 Snug 的屏换到这一档（点，2 倍）（主程序内部用）
           --restore-mode <屏幕编号> <模式编号> <宽> <高> <像素宽> <像素高> <刷新率> session|permanent
                                           把一块屏设回这个模式，只对本次登录或连永久配置（主程序内部用）
+          --rotate <屏幕编号> <角度>        把一块屏转到这个角度（0、90、180、270）（主程序内部用）
           --turn-on <屏幕编号>             把合着盖时被 macOS 关掉的内建屏开回来（主程序内部用）
         """
     }
@@ -120,6 +124,11 @@ public enum LaunchMode: Equatable, Sendable {
             let scope = try value()
             guard [ModeTarget.permanent, ModeTarget.session].contains(scope) else { throw LaunchModeError.invalidNumber(flag, scope) }
             return .setMode(display: display, to: .exact(mode, permanently: scope == ModeTarget.permanent))
+        case "--rotate":
+            let display = try number(DisplayID.self)
+            let degrees = try number(Int.self, orZero: true)
+            guard [0, 90, 180, 270].contains(degrees) else { throw LaunchModeError.invalidNumber(flag, "\(degrees)") }
+            return .rotate(display: display, to: degrees)
         case "--turn-on":
             return .turnOn(display: try number(DisplayID.self))
         default:

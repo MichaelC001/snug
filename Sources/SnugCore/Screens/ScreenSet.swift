@@ -2,7 +2,7 @@
 // 不认手机、平板、电脑，不认横竖：只认身份和宽 × 高（ScreenWish 给的）。
 // 屏幕组合的每次变化都收在这里：WindowServer 在拓扑变化上很脆弱，屏建好太快就释放会卡死，热插拔还没处理完又建屏会崩。
 // 一批增删（apply）前后只记一次周围的样子、只善后一次：macOS 一换屏幕组合，就把别的窗口挪来挪去、
-// 把别的屏拨回它给这组屏幕记的模式（issue #13）、摆到它给这组屏幕记的位置，换完按换之前的样子放回，Snug 的屏来去，别的都照旧。
+// 把别的屏拨回它给这组屏幕记的模式（issue #13）和方向（PR #97）、摆到它给这组屏幕记的位置，换完按换之前的样子放回，Snug 的屏来去，别的都照旧。
 // 设为主屏（docs/architecture/how-it-works.md「设为主屏」）也是拓扑变化，同样收在这里：建好、善后之后设主屏，原主屏上的窗口跟着搬过去（V11）；
 // 撤之前先设回（releaseMain，在 DeskSet 清场之前），窗口随之回到原主屏。改之前在内存里记下原来的排布；
 // Snug 崩了，它的屏随进程消失，macOS 按剩下这组屏记的排布自己摆回（11-17 实测），用不着落盘的账。
@@ -75,6 +75,10 @@ public final class ScreenSet {
     /// 远程结束（UU 已经还原）、只剩常驻的屏（设为主屏的那块）、屏都醒着时，把别的屏此刻的模式写进永久配置：
     /// 系统按「这组屏幕」记模式，被写坏的正是留下的这一组
     private var persistOwed = false
+    /// 被 macOS 转了方向、没能转回来的别的屏：原来的角度，和停在的角度（变了就是有人又转过，不再算）。
+    /// 转着时的角度、模式、窗口位置都不是用户的，不能当成要恢复的样子，也不能写进永久配置。
+    /// 只记角度：原来的模式可能是远控临时改的，转回来后用哪个模式由系统定
+    private var turned: [DisplayID: (original: Int, stuck: Int)] = [:]
     /// 合着盖还亮着的内建屏，和从什么时候起没看到它（见 recoverBuiltin）
     private var builtin: (display: DisplayID, missingSince: TimeInterval?)?
 
@@ -237,8 +241,8 @@ public final class ScreenSet {
 
     // MARK: 善后
 
-    /// Snug 的屏以外的一切：窗口在哪、别的屏是什么模式。macOS 一换屏幕组合就会动它们：把窗口挪来挪去，
-    /// 把别的屏拨回它给新的这组屏幕记的模式（远程期间主屏被临时改成 30Hz，撤屏时又被拨回 30Hz，issue #13）
+    /// Snug 的屏以外的一切：窗口在哪、别的屏是什么模式、什么方向。macOS 一换屏幕组合就会动它们：把窗口挪来挪去，
+    /// 把别的屏拨回它给新的这组屏幕记的模式和方向（远程期间主屏被临时改成 30Hz，撤屏时又被拨回 30Hz，issue #13）
     private struct Surroundings {
         var windows: [WindowKey: CGRect]
         var others: [OtherDisplay]
@@ -262,18 +266,26 @@ public final class ScreenSet {
 
     /// 记下来，别的屏的模式也写进日志：出了问题能分清是换屏幕组合时被拨动的，还是之前就是这样
     private func surroundings(before change: String) async -> Surroundings {
-        let others = displays.otherDisplays()
-        Log.info("\(change)前别的屏：\(others.isEmpty ? "没有" : others.map { "\($0.name) \($0.mode)" }.joined(separator: "、"))")
+        var others = displays.otherDisplays()
+        Log.info("\(change)前别的屏：\(others.isEmpty ? "没有" : others.map { "\($0.name) \($0.mode)\($0.rotation == 0 ? "" : " 转了 \($0.rotation)°")" }.joined(separator: "、"))")
+        for (i, display) in others.enumerated() {
+            guard let turn = turned[display.id] else { continue }
+            if display.rotation == turn.stuck { others[i].rotation = turn.original } else { turned[display.id] = nil }
+        }
         let snug = Dictionary(uniqueKeysWithValues: live.values.compactMap { v in displays.bounds(v.display).map { (v.display, $0) } })
         return Surroundings(windows: await windows.snapshot(), others: others, snug: snug)
     }
 
-    /// 屏幕组合换完（新屏上线、旧屏下线）后放回：先把被关掉的内建屏开回来，再设回被拨动的屏（模式连分辨率一起变时会再挪窗口），再摆回被挪走的屏，
+    /// 屏幕组合换完（新屏上线、旧屏下线）后放回：先把被关掉的内建屏开回来，再把被转了方向的屏转回来，再设回被拨动的屏（模式连分辨率一起变时会再挪窗口），再摆回被挪走的屏，
     /// 等系统挪完，再放回被挪动的窗口。这期间拔掉、新接上的屏不碰
     private func settle(_ before: Surroundings, after change: String, permanently: Bool) async {
         await timeline.sleep(Self.topologySettle)
         await recoverBuiltin()
-        let now = Dictionary(displays.otherDisplays().map { ($0.id, $0.mode) }, uniquingKeysWith: { first, _ in first })
+        // 换之前就转着的，记下的模式、窗口位置不是用户的；现在还转着的，列不出原来的模式，也放不下原来的窗口。都留给系统安置
+        var skipped = Set(turned.keys)
+        await restoreRotations(before, after: change)
+        skipped.formUnion(turned.keys)
+        let now = Dictionary(displays.otherDisplays().filter { !skipped.contains($0.id) }.map { ($0.id, $0.mode) }, uniquingKeysWith: { first, _ in first })
         let drifted = before.others.compactMap { was in now[was.id].flatMap { $0.isSame(as: was.mode) ? nil : (was, $0) } }
         if !drifted.isEmpty {
             let detail = drifted.map { was, now in "\(was.name) \(was.mode) → \(now)" }.joined(separator: "、")
@@ -289,7 +301,31 @@ public final class ScreenSet {
             was[display] = bounds
             at[display] = displays.bounds(display)
         }
-        await windows.restore(Self.following(before.windows, from: was, to: at), except: placedWindows())
+        let left = before.others.filter { skipped.contains($0.id) }.map(\.bounds)
+        let homes = before.windows.filter { window in !left.contains { $0.contains(CGPoint(x: window.value.midX, y: window.value.midY)) } }
+        await windows.restore(Self.following(homes, from: was, to: at), except: placedWindows())
+    }
+
+    /// 方向也按「这组屏幕」记，屏幕组合一变就套用（PR #97：远控把内建屏转成竖的、断开时再转回来，Snug 的屏在这中间建、撤，两次就记到了两组名下）。转着的时候系统只列出那个方向的模式，
+    /// 原来的模式设不回去，所以先转回来；转回来后系统自己用回原来的模式（12-28 用外接屏实测）
+    private func restoreRotations(_ before: Surroundings, after change: String) async {
+        func rotations() -> [DisplayID: Int] {
+            Dictionary(displays.otherDisplays().map { ($0.id, $0.rotation) }, uniquingKeysWith: { first, _ in first })
+        }
+        let now = rotations()
+        let drifted = before.others.compactMap { was in now[was.id].flatMap { $0 == was.rotation ? nil : (was, $0) } }
+        if !drifted.isEmpty {
+            let detail = drifted.map { was, now in "\(was.name) \(was.rotation)° → \(now)°" }.joined(separator: "、")
+            Log.info("\(change)时 macOS 把别的屏转成了它给这组屏幕记的方向（\(detail)），转回\(change)前的样子")
+            onTopologyChange?()
+            for (was, _) in drifted { await displays.rotate(was.id, to: was.rotation) }
+            await timeline.sleep(Self.topologySettle)
+        }
+        let settled = rotations()
+        for was in before.others {
+            guard let rotation = settled[was.id] else { continue }
+            turned[was.id] = rotation == was.rotation ? nil : (was.rotation, rotation)
+        }
     }
 
     /// 摆回别的屏的算盘：别的屏归位、让位的新屏、因重叠或断连保留系统位置的屏各归各，提交时合并成一次排布
@@ -471,7 +507,7 @@ public final class ScreenSet {
         }
         // 内建屏正被关着时列不到它，等它回来再写
         guard persistOwed, !remote, builtin?.missingSince == nil, live.keys.allSatisfy(isResident) else { return }
-        let others = displays.otherDisplays()
+        let others = displays.otherDisplays().filter { turned[$0.id] == nil }
         guard !others.contains(where: \.asleep) else { return }
         persistOwed = false
         Log.info("远程中撤过屏，远程结束后把别的屏此刻的模式写进永久配置：\(others.map { "\($0.name) \($0.mode)" }.joined(separator: "、"))")

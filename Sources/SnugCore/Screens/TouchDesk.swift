@@ -260,7 +260,8 @@ final class TouchDesk: Desk {
     /// 挂着的 sheet 要的那一档：装得下它的最窄一档，没挂是 nil。sheet 跟着窗口居中，窗口铺满整个区域，区域装得下 sheet 它就整个在屏上
     private func widthHolding(_ sheet: CGSize?) -> Int? {
         guard let sheet, let area = screens.windowArea(id, withHomeBar: true), let current = screens.width(id) else { return nil }
-        return screenFit.width(holding: sheet, area: area.size, at: current)
+        let transposed = screens.bounds(id)?.height == CGFloat(current) && screenFit.size(width: current).height != CGFloat(current)
+        return screenFit.width(holding: sheet, area: area.size, at: current, transposed: transposed)
     }
 
     /// 窗口上挂上、收起 sheet 时屏跟着换档（#89）：系统的打开、存储面板最窄 882 点，比手机竖屏宽，

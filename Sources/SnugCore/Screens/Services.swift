@@ -17,7 +17,7 @@ public protocol VirtualDisplays: AnyObject {
     func retire(_ id: DisplayID) async -> Bool
     /// 这块屏还在不在线（撤掉的屏真下线了没有）
     func isOnline(_ id: DisplayID) -> Bool
-    /// 此刻是哪一档（2 倍模式的宽度，点）；不是 2 倍、或屏不在了返回 nil
+    /// 此刻是哪一档（2 倍模式未旋转时的宽度，点）；不是 2 倍、或屏不在了返回 nil
     func width(_ id: DisplayID) -> Int?
     /// 换到这一档的 2 倍模式（高按这块屏现在的比例），等界面认到新尺寸再返回。换不成只记日志：窗口照样能用，只是没铺满
     func setWidth(_ id: DisplayID, _ width: Int) async
@@ -30,6 +30,8 @@ public protocol VirtualDisplays: AnyObject {
     func mainArea() -> CGRect?
     /// 别的屏（Snug 建的屏以外的）此刻的样子。加屏、撤屏前记下：macOS 一换屏幕组合，就把别的屏拨回它给新组合记的模式
     func otherDisplays() -> [OtherDisplay]
+    /// 把一块别的屏转回这个角度（交给帮手进程），等它转完。转不成只记日志
+    func rotate(_ id: DisplayID, to degrees: Int) async
     /// 把一块别的屏设回这个模式（交给帮手进程），permanently 时连永久配置一起写。设不成只记日志
     func setMode(_ id: DisplayID, _ mode: ScreenMode, permanently: Bool) async
     /// 盖子合着时此刻的屏；开着盖、没有盖子的 Mac 返回 nil

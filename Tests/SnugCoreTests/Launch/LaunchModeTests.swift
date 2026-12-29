@@ -35,6 +35,15 @@ struct LaunchModeTests {
         #expect(throws: LaunchModeError.invalidNumber("--turn-on", "0")) { try LaunchMode.parse(["--turn-on", "0"]) }
     }
 
+    @Test("--rotate <屏幕编号> <角度>：参数由主程序拼出来，读回来不走样；角度只认 0、90、180、270")
+    func rotate() throws {
+        for degrees in [0, 90, 180, 270] {
+            #expect(try LaunchMode.parse(LaunchMode.rotateArguments(display: 4, to: degrees)) == .rotate(display: 4, to: degrees))
+        }
+        #expect(throws: LaunchModeError.missingValue("--rotate")) { try LaunchMode.parse(["--rotate", "4"]) }
+        #expect(throws: LaunchModeError.invalidNumber("--rotate", "45")) { try LaunchMode.parse(["--rotate", "4", "45"]) }
+    }
+
     @Test("--restore-mode <屏幕编号> <模式编号> <宽> <高> <像素宽> <像素高> <刷新率> session|permanent：模式编号按无符号写（可以是 0），刷新率可以带小数")
     func restoreMode() throws {
         #expect(try LaunchMode.parse(["--restore-mode", "3", "13", "2560", "1440", "2560", "1440", "59.94", "permanent"])

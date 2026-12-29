@@ -1,5 +1,5 @@
 // 笔记本的盖子，和合着盖时的屏：哪些是真的显示器、把 macOS 关掉的内建屏开回来（什么时候关、什么时候开见 ScreenSet.recoverBuiltin）。
-// 后两件没有公开接口，用系统私有的：按名字现找，系统更新后找不到就记一条错误、照没有这个本事处理（开盖照样回来）
+// 后两件没有公开接口，用系统私有的（SystemSymbol），找不到就照没有这个本事处理（开盖照样回来）
 import CoreGraphics
 import Foundation
 import IOKit
@@ -30,16 +30,10 @@ public enum Lid {
         return Screens.configure(.forSession) { configureEnabled($0, id, true) }
     }
 
-    private static let displayInfo = symbol("CoreDisplay_DisplayCreateInfoDictionary", in: "/System/Library/Frameworks/CoreDisplay.framework/CoreDisplay",
-                                            as: (@convention(c) (DisplayID) -> Unmanaged<CFDictionary>?).self)
-    private static let configureEnabled = symbol("SLSConfigureDisplayEnabled", in: "/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight",
-                                                 as: (@convention(c) (CGDisplayConfigRef?, DisplayID, Bool) -> CGError).self)
-
-    private static func symbol<F>(_ name: String, in library: String, as type: F.Type) -> F? {
-        guard let handle = dlopen(library, RTLD_NOW), let address = dlsym(handle, name) else {
-            Log.error("系统里找不到 \(name)（\(library)）：合着盖时内建屏被关掉的话，开盖才回来")
-            return nil
-        }
-        return unsafeBitCast(address, to: type)
-    }
+    private static let displayInfo = SystemSymbol.find("CoreDisplay_DisplayCreateInfoDictionary", in: SystemSymbol.coreDisplay,
+                                                       as: (@convention(c) (DisplayID) -> Unmanaged<CFDictionary>?).self,
+                                                       orElse: "合着盖时内建屏被关掉的话，开盖才回来")
+    private static let configureEnabled = SystemSymbol.find("SLSConfigureDisplayEnabled", in: SystemSymbol.skyLight,
+                                                            as: (@convention(c) (CGDisplayConfigRef?, DisplayID, Bool) -> CGError).self,
+                                                            orElse: "合着盖时内建屏被关掉的话，开盖才回来")
 }

@@ -42,6 +42,10 @@ final class FakeDisplays: VirtualDisplays {
     var others: [DisplayID: ScreenMode] = [:]
     /// 别的屏此刻在哪（全局坐标）。在 onCreate / onRetire 里改它，模拟 macOS 给 Snug 的屏让地方时挪了别的屏
     var otherBounds: [DisplayID: CGRect] = [:]
+    /// 别的屏此刻转了多少度（没转的不在里面）。用 turn 改，和真的一样连模式、大小一起换
+    private(set) var rotations: [DisplayID: Int] = [:]
+    /// 转不回去（帮手失败、显示器睡着）：屏还是转着的样子
+    var rotateFails = false
     /// Snug 的屏被系统挪开了多少。在 onCreate / onRetire 里改它，模拟加撤屏时 macOS 连 Snug 的屏一起挪
     var nudged: [DisplayID: CGVector] = [:]
     /// 设模式不成（帮手失败）：屏还是被拨动后的模式
@@ -163,7 +167,23 @@ final class FakeDisplays: VirtualDisplays {
 
     func otherDisplays() -> [OtherDisplay] {
         others.sorted { $0.key < $1.key }.map { OtherDisplay(id: $0.key, name: "屏 \($0.key)", mode: $0.value, bounds: otherBounds[$0.key] ?? .zero,
-                                                           asleep: asleep.contains($0.key)) }
+                                                           rotation: rotations[$0.key] ?? 0, asleep: asleep.contains($0.key)) }
+    }
+
+    /// 把一块别的屏转到这个角度：横竖互换时，模式和占的地方跟着互换（12-28 实测）
+    func turn(_ id: DisplayID, to degrees: Int) {
+        let swapped = (degrees - (rotations[id] ?? 0)) % 180 != 0
+        rotations[id] = degrees == 0 ? nil : degrees
+        guard swapped, let mode = others[id] else { return }
+        others[id] = ScreenMode(ioModeID: mode.ioModeID, width: mode.height, height: mode.width,
+                                pixelWidth: mode.pixelHeight, pixelHeight: mode.pixelWidth, refreshRate: mode.refreshRate)
+        if let bounds = otherBounds[id] { otherBounds[id] = CGRect(origin: bounds.origin, size: CGSize(width: bounds.height, height: bounds.width)) }
+    }
+
+    func rotate(_ id: DisplayID, to degrees: Int) async {
+        journal.add("rotate \(id) \(degrees)")
+        guard !rotateFails, others[id] != nil else { return }
+        turn(id, to: degrees)
     }
 
     func closedLid() -> ClosedLid? {
@@ -182,7 +202,8 @@ final class FakeDisplays: VirtualDisplays {
 
     func setMode(_ id: DisplayID, _ mode: ScreenMode, permanently: Bool) async {
         journal.add("mode \(id) \(mode)\(permanently ? " 永久" : "")")
-        guard !modeFails, others[id] != nil else { return }
+        // 系统只列出当前方向的模式，横竖不一样的设不成（12-28 实测）
+        guard !modeFails, let now = others[id], (now.width > now.height) == (mode.width > mode.height) else { return }
         others[id] = mode
     }
 }

@@ -26,9 +26,9 @@ public enum DisplayMode {
     }
 
     /// 此刻 2 倍模式的宽度（点）；不是 2 倍、或屏不在了返回 nil
-    public static func hiDPIWidth(_ id: DisplayID) -> Int? {
+    public static func hiDPIWidth(_ id: DisplayID, transposed: Bool = false) -> Int? {
         guard let mode = current(id), mode.pixelWidth == 2 * mode.width else { return nil }
-        return mode.width
+        return transposed ? mode.height : mode.width
     }
 
     public static func describe(_ id: DisplayID) -> String {
