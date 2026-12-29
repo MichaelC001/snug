@@ -86,6 +86,41 @@ struct ScreenSetRotationTests {
         #expect(rig.displays.others == [1: landscape])
     }
 
+    @Test("远控把主屏转成竖的、断开时转回来：先后落在两组屏幕名下，撤屏后主屏仍是横的，下次远程也不再转")
+    func remoteTurnsMainScreen() async throws {
+        let rig = try Rig()
+        rig.displays.others = [1: landscape]
+        rig.displays.otherBounds = [1: home]
+        // macOS 给「没有 Snug 屏」和「有 Snug 屏」两组各记一个方向，谁转的都记到此刻这组名下
+        var alone = 0, together = 0
+        rig.displays.onCreate = { [unowned displays = rig.displays] in displays.turn(1, to: together) }
+        rig.displays.onRetire = { [unowned displays = rig.displays] in displays.turn(1, to: alone) }
+        let angle = { [unowned displays = rig.displays] in displays.rotations[1] ?? 0 }
+
+        // 远控一连上就转成竖的，Snug 随后才加屏：远程中照远控的
+        rig.displays.turn(1, to: 90)
+        alone = 90
+        rig.desk.setWanted(true)
+        await rig.desk.idle()
+        #expect(angle() == 90)
+        together = angle()
+
+        // 远控断开时转回横的，Snug 随后才撤屏：系统套用「没有 Snug 屏」那组记着的竖屏，要转回来
+        rig.displays.turn(1, to: 0)
+        together = 0
+        rig.desk.setWanted(false)
+        await rig.desk.idle()
+        #expect(rig.displays.others == [1: landscape])
+        alone = angle()
+
+        rig.journal.clear()
+        rig.desk.setWanted(true)
+        await rig.desk.idle()
+        rig.desk.setWanted(false)
+        await rig.desk.idle()
+        #expect(!rig.journal.all.contains { $0.hasPrefix("rotate") })
+    }
+
     @Test("用户自己竖着用的屏不碰")
     func keepsUsersPortrait() async throws {
         let rig = try Rig()
