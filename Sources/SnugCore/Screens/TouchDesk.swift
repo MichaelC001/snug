@@ -245,9 +245,13 @@ final class TouchDesk: Desk {
     private func refill(because reason: String) async {
         guard screens.display(id) != nil, var p = placement, let look = await windows.look(p.window.key) else { return }
         p.sheetWidth = widthHolding(look.sheet)
+        let endedAsking = await clearAskingIfDone(&p, look: look)
         placement = p
         let moved = p.settled.map { !look.frame.matches($0.frame) } ?? true
-        guard moved || p.settled?.width != p.screenWidth || screens.width(id) != p.screenWidth else { return }
+        guard moved || p.settled?.width != p.screenWidth || screens.width(id) != p.screenWidth else {
+            if endedAsking, let frame = p.settled?.frame { view.closeButton = await readCloseButton(for: p.window.key, in: frame) }
+            return
+        }
         let what = moved ? "变成了 \(look.frame.short)" : "该用 \(p.screenWidth) 宽这一档"
         Log.info("\(reason)，\(p.window.label) \(what)，重新铺满")
         await fill(&p)
@@ -269,15 +273,28 @@ final class TouchDesk: Desk {
         guard var p = placement, let look = await windows.look(p.window.key), !view.listVisible else { return }
         let was = p.screenWidth
         p.sheetWidth = widthHolding(look.sheet)
+        let endedAsking = await clearAskingIfDone(&p, look: look)
         placement = p
-        guard p.screenWidth != was else { return }
-        if let sheet = look.sheet {
-            Log.info("\(p.window.label) 挂着的 sheet（\(Int(sheet.width))×\(Int(sheet.height))）要 \(p.screenWidth) 宽的屏，换档重新铺满")
-        } else {
-            Log.info("\(p.window.label) 的 sheet 收起了，换回 \(p.screenWidth) 宽重新铺满")
+        guard !view.listVisible else { return }
+        if p.screenWidth != was {
+            if let sheet = look.sheet {
+                Log.info("\(p.window.label) 挂着的 sheet（\(Int(sheet.width))×\(Int(sheet.height))）要 \(p.screenWidth) 宽的屏，换档重新铺满")
+            } else {
+                Log.info("\(p.window.label) 的 sheet 收起了，换回 \(p.screenWidth) 宽重新铺满")
+            }
+            await fill(&p)
+            placement = p
+        } else if endedAsking, let frame = p.settled?.frame {
+            view.closeButton = await readCloseButton(for: p.window.key, in: frame)
         }
-        await fill(&p)
-        placement = p
+    }
+
+    /// 询问对话框（挂着「要存储吗」或单独的对话框）消失后结束询问状态。
+    /// 调用前已确认能读到窗口（锁屏或 App 卡住时不误判）；仍挂着 sheet 或还在问时保持不拦
+    private func clearAskingIfDone(_ p: inout Placement, look: WindowLook) async -> Bool {
+        guard p.asking, look.sheet == nil, await windows.askingWindow(of: p.window.key.pid)?.key != p.window.key else { return false }
+        p.asking = false
+        return true
     }
 
     func refit() async {
@@ -388,29 +405,24 @@ final class TouchDesk: Desk {
     }
 
     /// 刚在 Snug 之外没了的窗口，它的 App 换没换上新窗口（不在放上来时就有的那些、也不在 skip 里的）：
-    /// 交回候选窗口，由 DeskSet 统一把关跨屏归属后再放上来。用户已经放了别的窗口、等满了或屏不要了，就不再等
+    /// 交回候选窗口，由 DeskSet 统一把关跨屏归属后再放上来。跳过过一次的同进程窗口一并记进 known，
+    /// 别的屏之后还原它也不会再被这块屏抢走。用户已经放了别的窗口、等满了或屏不要了，就不再等
     func nextReplacement(excluding skip: Set<WindowKey>) async -> WindowInfo? {
-        guard let r = replaced else { return nil }
+        guard var r = replaced else { return nil }
         guard placement == nil, wanted, timeline.now < r.until else {
             replaced = nil
             return nil
         }
         guard screens.display(id) != nil else { return nil }
-        return await windows.shownWindows(of: r.pid).first { !r.known.contains($0.key) && !skip.contains($0.key) }
+        r.known.formUnion(skip.filter { $0.pid == r.pid })
+        replaced = r
+        return await windows.shownWindows(of: r.pid).first { !r.known.contains($0.key) }
     }
 
-    /// 询问对话框结束了（点了取消，或不再盯着这个请求）：恢复这个窗口的关闭按钮拦截
-    func finishAsking(_ window: WindowKey) async {
-        guard var p = placement, p.asking, p.window.key == window else { return }
-        p.asking = false
-        placement = p
-        if let frame = p.settled?.frame { view.closeButton = await readCloseButton(for: window, in: frame) }
-    }
+    func stopWatchingReplacement() { replaced = nil }
 
-    /// 后台自动放上屏（App 换了个窗口、窗口回到了屏上）：用户已经点了别的动作就让出；
-    /// 照放窗口的样子显示「正在打开」
+    /// 后台自动放上屏（App 换了个窗口、窗口回到了屏上）：照放窗口的样子显示「正在打开」
     func placeOnItsOwn(_ window: WindowInfo) async {
-        guard state.work == nil else { return }
         await perform(.placing(window)) { await place(window) }
     }
 

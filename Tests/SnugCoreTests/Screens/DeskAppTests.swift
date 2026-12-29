@@ -20,6 +20,24 @@ private func recordWork(_ desk: OneScreen) -> () -> [DeskWork?] {
     return { works }
 }
 
+/// 盯着指定窗口处于询问期间（when 为真）时有没有错拦关闭按钮，并在首次看到询问时调 onSaw
+@MainActor
+private func observeAsking(_ desk: OneScreen, window: WindowInfo,
+                           when: @escaping @MainActor (OneScreen.State) -> Bool,
+                           onSaw: (@MainActor () -> Void)? = nil) -> () -> (saw: Bool, closeButton: CloseButton?) {
+    var saw = false
+    var button: CloseButton?
+    desk.onChange = { state in
+        guard state.placed?.window == window, when(state) else { return }
+        if let close = state.closeButton { button = close }
+        if !saw {
+            saw = true
+            onSaw?()
+        }
+    }
+    return { (saw, button) }
+}
+
 @Suite("App 资源库的动作 DeskSet")
 @MainActor
 struct DeskAppTests {
@@ -274,26 +292,15 @@ struct DeskAppTests {
         await rig.ready()
         let app = rig.apps.run(notesApp, pid: 13, windows: [notes])
         rig.apps.onQuit(notesApp, .asks(notes.key.id, answer: .cancel(after: 5)))
-        var sawAsking = false
-        var closeButtonWhileAsking: CloseButton?
-        rig.desk.onChange = { state in
-            if state.placed?.window == notes, state.quitting.contains(13) {
-                sawAsking = true
-                if let button = state.closeButton { closeButtonWhileAsking = button }
-            }
-        }
+        let observed = observeAsking(rig.desk, window: notes) { $0.quitting.contains(13) }
         rig.desk.quit(app)
         await rig.desk.idle()
-        #expect(sawAsking)
-        #expect(closeButtonWhileAsking == nil)
+        #expect(observed().saw)
+        #expect(observed().closeButton == nil)
         #expect(await rig.apps.isRunning(pid: 13))
         #expect(rig.desk.state.quitting.isEmpty)
         #expect(rig.desk.state.notice == nil)
         #expect(rig.journal.all.filter { $0.hasPrefix("quit") } == ["quit 13"])
-        #expect(rig.desk.state.closeButton?.window == notes.key.id)
-        rig.desk.showList()
-        rig.desk.returnToPlaced()
-        await rig.desk.idle()
         #expect(rig.desk.state.closeButton?.window == notes.key.id)
     }
 
@@ -470,35 +477,35 @@ struct DeskAppTests {
         #expect(rig.desk.state.notice == nil)
     }
 
-    @Test("关窗口时对话框里点了取消：窗口留着，不提示；询问期间不拦关闭按钮，取消后恢复拦截")
+    @Test("关窗口时对话框里点了取消：窗口留着，不提示；询问期间不拦关闭按钮，取消后和再次换档重铺都恢复拦截")
     func closeCanceled() async throws {
         let rig = try Rig()
         await rig.ready()
         rig.windows.onClose(finder.key, .asks(after: 4, save: false))
-        var sawAsking = false
-        var closeButtonWhileAsking: CloseButton?
-        rig.desk.onChange = { state in
-            if state.placed?.window == finder, state.closing.contains(finder.key) {
-                sawAsking = true
-                if let button = state.closeButton { closeButtonWhileAsking = button }
-            }
-        }
+        let observed = observeAsking(rig.desk, window: finder) { $0.closing.contains(finder.key) }
         rig.desk.close(finder)
         await rig.desk.idle()
-        #expect(sawAsking)
-        #expect(closeButtonWhileAsking == nil)
+        #expect(observed().saw)
+        #expect(observed().closeButton == nil)
         #expect(rig.windows.window(finder.key) != nil)
         #expect(rig.desk.state.closing.isEmpty)
         #expect(rig.desk.state.notice == nil)
         #expect(rig.desk.state.closeButton?.window == finder.key.id)
-        rig.desk.showList()
-        rig.desk.returnToPlaced()
+
+        // 真正触发换档重铺（fill），验证 asking 状态本身已复位而不只是补过一次 closeButton
+        rig.windows.attachSheet(finder.key, CGSize(width: 882, height: 220))
+        rig.desk.verifyPlacement()
         await rig.desk.idle()
         #expect(rig.desk.state.closeButton?.window == finder.key.id)
+        rig.windows.detachSheet(finder.key)
+        rig.desk.verifyPlacement()
+        await rig.desk.idle()
+        #expect(rig.desk.state.closeButton == CloseButton(frame: CGRect(x: phoneArea.minX + 8, y: phoneArea.minY + 8, width: 14, height: 14),
+                                                         window: finder.key.id, windowFrame: phoneArea))
     }
 
-    @Test("常驻主屏上正挂着询问对话框时远程结束：不再盯着后恢复关闭按钮拦截")
-    func persistentMainRestoresCloseButtonWhenSessionEnds() async throws {
+    @Test("常驻主屏挂着询问对话框时结束远程：对话框还在继续不拦关闭按钮，锁屏或辅助功能恢复且对话框消失后再恢复拦截")
+    func persistentMainRestoresCloseButtonAfterAskingEnds() async throws {
         let rig = try Rig()
         var main = rig.desk.wish
         main.main = true
@@ -506,26 +513,30 @@ struct DeskAppTests {
         rig.set.setWishes([main])
         await rig.set.idle()
         rig.windows.onClose(finder.key, .asks(after: 100, save: false))
-        var ended = false
-        var closeButtonWhileAsking: CloseButton?
-        rig.desk.onChange = { state in
-            if state.placed?.window == finder, state.closing.contains(finder.key) {
-                if let button = state.closeButton { closeButtonWhileAsking = button }
-                if !ended {
-                    ended = true
-                    rig.desk.setRemote(false)
-                }
-            }
+        let observed = observeAsking(rig.desk, window: finder, when: { $0.closing.contains(finder.key) }) { [weak desk = rig.desk] in
+            desk?.setRemote(false)
         }
         rig.desk.close(finder)
         await rig.set.idle()
-        #expect(ended)
-        #expect(closeButtonWhileAsking == nil)
+        #expect(observed().saw)
+        #expect(observed().closeButton == nil)
         #expect(rig.desk.state.placed?.window == finder)
         #expect(rig.desk.state.closing.isEmpty)
-        #expect(rig.desk.state.closeButton?.window == finder.key.id)
-        rig.desk.showList()
-        rig.desk.returnToPlaced()
+        // 对话框还没答完：即使不再监视或重连远程，也不能提前拦关闭按钮
+        #expect(rig.desk.state.closeButton == nil)
+        rig.desk.setRemote(true)
+        rig.desk.verifyPlacement()
+        await rig.set.idle()
+        #expect(rig.desk.state.closeButton == nil)
+
+        // 辅助功能暂时不可用期间对话框消失：不丢掉询问状态；恢复响应后再核对，关闭按钮恢复拦截
+        rig.timeline.advance(100)
+        rig.windows.block()
+        rig.desk.verifyPlacement()
+        await rig.set.idle()
+        #expect(rig.desk.state.closeButton == nil)
+        rig.windows.block(false)
+        rig.desk.verifyPlacement()
         await rig.set.idle()
         #expect(rig.desk.state.closeButton?.window == finder.key.id)
     }

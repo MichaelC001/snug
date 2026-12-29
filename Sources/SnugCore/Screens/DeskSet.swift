@@ -514,15 +514,16 @@ public final class DeskSet {
     private func watchQuit(_ app: RunningApp, from id: ScreenID) {
         watcher.watch(.quit(app.pid)) {
             defer { self.state.quitting.remove(app.pid) }
-            let answer = await self.awaitAnswer(from: app.pid, on: id, within: Self.quitWait) {
-                await !self.apps.isRunning(pid: app.pid)
-            }
+            let answer = await self.watcher.awaitAnswer(from: app.pid, within: Self.quitWait, done: { await !self.apps.isRunning(pid: app.pid) },
+                                                        ask: self.asking(on: id))
             guard !Task.isCancelled else { return }
             switch answer {
             case .done:
                 Log.info("\(app.app.name) 已退出")
                 self.onGone?(.app(app.pid))
-            case .canceled: Log.info("\(app.app.name) 没退出（对话框里点了取消）")
+            case .canceled:
+                Log.info("\(app.app.name) 没退出（对话框里点了取消）")
+                self.verifyPlacement()
             case .stalled:
                 Log.warn("\(app.app.name) 请它退出 \(Int(Self.quitWait))s 后还在，也没有对话框")
                 let stalled = DeskNotice.quitStalled(app: app.app.name, pid: app.pid)
@@ -545,17 +546,19 @@ public final class DeskSet {
     private func watchClose(_ window: WindowInfo, hides: Bool, from id: ScreenID) {
         watcher.watch(.close(window.key)) {
             defer { self.state.closing.remove(window.key) }
-            let answer = await self.awaitAnswer(from: window.key.pid, on: id, within: Self.closeWait) {
+            let answer = await self.watcher.awaitAnswer(from: window.key.pid, within: Self.closeWait, done: {
                 guard await self.windows.exists(window.key) else { return true }
                 guard await !self.windows.isShown(window.key) else { return false }
                 return hides ? true : await self.windows.withdrawn(window.key)
-            }
+            }, ask: self.asking(on: id))
             guard !Task.isCancelled else { return }
             switch answer {
             case .done:
                 Log.info("\(window.label) 已关闭")
                 self.onGone?(.window(window.key))
-            case .canceled: Log.info("\(window.label) 没关（对话框里点了取消）")
+            case .canceled:
+                Log.info("\(window.label) 没关（对话框里点了取消）")
+                self.verifyPlacement()
             case .stalled:
                 Log.warn("\(window.label) 请它关掉 \(Int(Self.closeWait))s 后还在，也没有对话框")
                 self.desks[id]?.setNotice(.windowUnresponsive(app: window.app))
@@ -563,17 +566,12 @@ public final class DeskSet {
         }
     }
 
-    /// 盯着退出、关窗请求的结果；App 在问用户就把问的那个窗口放上发起的那块屏，没关掉（点了取消、中途不盯了）时恢复关闭按钮拦截
-    private func awaitAnswer(from pid: Int32, on id: ScreenID, within seconds: TimeInterval,
-                             done: () async -> Bool) async -> RequestWatcher.Answer {
-        var asked: WindowKey?
-        let answer = await watcher.awaitAnswer(from: pid, within: seconds, done: done) { window in
-            asked = window.key
+    /// App 在问用户：把问的那个窗口放上发起的那块屏，在手机上就能答
+    private func asking(on id: ScreenID) -> (WindowInfo) async -> Void {
+        { [self] window in
             Log.info("\(window.app) 在问，把 \(window.label) 放上屏（\(id)）")
-            await self.placeAsking(window, on: id)
+            await placeAsking(window, on: id)
         }
-        if answer != .done, let asked { finishAsking(asked, on: id) }
-        return answer
     }
 
     /// 排进队里再放，轮到它时才显示「正在打开」
@@ -583,13 +581,6 @@ public final class DeskSet {
             guard let desk = self.desks[id] else { return }
             await desk.perform(.placing(window)) { await self.place(window, on: desk, zoom: false) }
         }.value
-    }
-
-    private func finishAsking(_ window: WindowKey, on id: ScreenID) {
-        lane.run {
-            guard let desk = self.desks[id] as? TouchDesk else { return }
-            await desk.finishAsking(window)
-        }
     }
 
     // MARK: 定期和屏幕变化
@@ -640,11 +631,12 @@ public final class DeskSet {
         forgetSession()
     }
 
-    /// 这次远程的提示、没盯完的退出和关窗不带到下一次（App 照样在退，只是不再盯）
+    /// 这次远程的提示、没盯完的退出和关窗、等着的换窗都不带到下一次（App 照样在退，只是不再盯）
     private func forgetSession() {
         watcher.unwatchAll()
         state.quitting = []
         state.closing = []
+        for desk in touchDesks { desk.stopWatchingReplacement() }
     }
 
     /// 定期调用、屏幕配置一变也调用：合着盖时内建屏没了就开回来；撤屏后屏真下线了，就放回窗口、设回别的屏；远程中撤过屏的，
@@ -679,11 +671,15 @@ public final class DeskSet {
         }
     }
 
-    /// 刚在 Snug 之外没了的窗口，它的 App 换了新窗口就接着放上屏。跨屏归属和退出状态在这里统一把关，不抢别的屏的窗口
+    /// 刚在 Snug 之外没了的窗口，它的 App 换了新窗口就接着放上屏。跨屏归属、常驻空闲与退出/关窗状态在这里统一把关，不抢别的屏的窗口
     private func followReplacements() async {
         for desk in touchDesks where desk.watchesReplacement {
+            if isIdleResident(desk.id) {
+                desk.stopWatchingReplacement()
+                continue
+            }
             guard let next = await desk.nextReplacement(excluding: claimedWindows()),
-                  desk.wanted, desk.state.work == nil, !state.quitting.contains(next.key.pid) else { continue }
+                  canAutoPlace(next.key, on: desk) else { continue }
             Log.info("\(next.app) 换了个窗口，接着放上屏：\(next.label)")
             await desk.placeOnItsOwn(next)
         }
@@ -693,15 +689,30 @@ public final class DeskSet {
     /// 接着放着（手机上关掉又重开）；否则放回原位，字号随窗口回来的一起缩回。一次只还一笔，还不成（App 没响应）下一拍再试
     private func takeBackReturned() async {
         await env.leftBehind.repayAppWideZoom()
-        guard let back = await env.leftBehind.nextReturn(skip: claimedWindows()) else { return }
+        guard let back = await env.leftBehind.nextReturn(skip: claimedWindows()), !isBusy(back.window.key) else { return }
         let center = CGPoint(x: back.frame.midX, y: back.frame.midY)
         // 屏在不等于还在远程：常驻的主屏远程结束后还在，这时回来的窗口放回原位
         if screens.isRemote, let id = screens.screen(at: center), let desk = desks[id] as? TouchDesk, desk.awaitsReturn {
             // 还在远程、回到了一块空着的触摸模式的屏上：接着放（TouchDesk.place 认得出这笔账，原位、字号接着用）
-            await desk.placeOnItsOwn(back.window)
+            if canAutoPlace(back.window.key, on: desk) { await desk.placeOnItsOwn(back.window) }
             return
         }
         await env.leftBehind.repay(back.owed, window: back.window, to: screens.currentFrame(back.owed.record.original))
+    }
+
+    /// 常驻屏不在远程时留着屏，但不自动接新窗口（预览自测的屏不是常驻屏，照常接）
+    private func isIdleResident(_ id: ScreenID) -> Bool {
+        !screens.isRemote && wishes.first { $0.id == id }?.resident == true
+    }
+
+    /// 正在退出或正在关闭的窗口：不自动放上屏，也不拿去还账（询问对话框交由 placeAsking 放）
+    private func isBusy(_ window: WindowKey) -> Bool {
+        state.quitting.contains(window.pid) || state.closing.contains(window)
+    }
+
+    /// 后台自动放上屏的统一门槛：屏还在要、空闲，窗口也不在退出或关闭
+    private func canAutoPlace(_ window: WindowKey, on desk: TouchDesk) -> Bool {
+        desk.wanted && desk.state.work == nil && !isBusy(window)
     }
 
     /// 已经归某块屏管的窗口：各屏此刻放着、挪着的，以及盘上还没销掉的还原账（放回时 App 卡住、屏撤了账还在）。
