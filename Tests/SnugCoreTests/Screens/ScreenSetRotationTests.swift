@@ -123,6 +123,25 @@ struct ScreenSetRotationTests {
         #expect(rig.displays.rotations == [1: 90])
     }
 
+    @Test("没能转回来时只记着方向：加屏那一刻远控临时改的 30Hz 不是用户的，撤屏后不写回去")
+    func failedRotationKeepsOnlyRotation() async throws {
+        let rig = try turnedRig()
+        var slow = landscape
+        slow.refreshRate = 30
+        rig.displays.others = [1: slow]
+        rig.displays.rotateFails = true
+        await rig.ready()
+        rig.displays.rotateFails = false
+        rig.displays.onRetire = { [unowned displays = rig.displays] in
+            displays.turn(1, to: 0)
+            displays.others[1] = landscape   // 远控已经还原成 60Hz
+        }
+        rig.desk.setWanted(false)
+        await rig.desk.idle()
+        #expect(!rig.journal.all.contains { $0.hasPrefix("mode") })
+        #expect(rig.displays.others == [1: landscape])
+    }
+
     @Test("加屏时没能转回来，下次换屏幕组合再转一次")
     func retriesRotationOnNextChange() async throws {
         let rig = try turnedRig()

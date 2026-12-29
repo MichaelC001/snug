@@ -75,8 +75,9 @@ public final class ScreenSet {
     /// 远程结束（UU 已经还原）、只剩常驻的屏（设为主屏的那块）、屏都醒着时，把别的屏此刻的模式写进永久配置：
     /// 系统按「这组屏幕」记模式，被写坏的正是留下的这一组
     private var persistOwed = false
-    /// 被 macOS 转了方向、没能转回来的别的屏，和它们原来的样子：此刻转着的样子不是用户的，不能当成要恢复的样子，也不能写进永久配置
-    private var turned: [DisplayID: OtherDisplay] = [:]
+    /// 被 macOS 转了方向、没能转回来的别的屏，和它们原来的角度：此刻的角度和模式都不是用户的，不能当成要恢复的样子，也不能写进永久配置。
+    /// 只记角度：那时的模式可能是远控临时改的，转回来后用哪个模式由系统定
+    private var turned: [DisplayID: Int] = [:]
     /// 合着盖还亮着的内建屏，和从什么时候起没看到它（见 recoverBuiltin）
     private var builtin: (display: DisplayID, missingSince: TimeInterval?)?
 
@@ -265,10 +266,8 @@ public final class ScreenSet {
     /// 记下来，别的屏的模式也写进日志：出了问题能分清是换屏幕组合时被拨动的，还是之前就是这样
     private func surroundings(before change: String) async -> Surroundings {
         let others = displays.otherDisplays().map { display in
-            guard let was = turned[display.id] else { return display }
             var display = display
-            display.rotation = was.rotation
-            display.mode = was.mode
+            display.rotation = turned[display.id] ?? display.rotation
             return display
         }
         Log.info("\(change)前别的屏：\(others.isEmpty ? "没有" : others.map { "\($0.name) \($0.mode)" }.joined(separator: "、"))")
@@ -281,9 +280,11 @@ public final class ScreenSet {
     private func settle(_ before: Surroundings, after change: String, permanently: Bool) async {
         await timeline.sleep(Self.topologySettle)
         await recoverBuiltin()
+        // 换之前就转着的，记下的模式不是用户的；现在还转着的，列不出原来的模式。都不去设
+        var skipped = Set(turned.keys)
         await restoreRotations(before, after: change)
-        // 没能转回来的屏列不出原来的模式，不去设
-        let now = Dictionary(displays.otherDisplays().filter { turned[$0.id] == nil }.map { ($0.id, $0.mode) }, uniquingKeysWith: { first, _ in first })
+        skipped.formUnion(turned.keys)
+        let now = Dictionary(displays.otherDisplays().filter { !skipped.contains($0.id) }.map { ($0.id, $0.mode) }, uniquingKeysWith: { first, _ in first })
         let drifted = before.others.compactMap { was in now[was.id].flatMap { $0.isSame(as: was.mode) ? nil : (was, $0) } }
         if !drifted.isEmpty {
             let detail = drifted.map { was, now in "\(was.name) \(was.mode) → \(now)" }.joined(separator: "、")
@@ -320,7 +321,7 @@ public final class ScreenSet {
         let settled = rotations()
         for was in before.others {
             guard let rotation = settled[was.id] else { continue }
-            turned[was.id] = rotation == was.rotation ? nil : was
+            turned[was.id] = rotation == was.rotation ? nil : was.rotation
         }
     }
 
