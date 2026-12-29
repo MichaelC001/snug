@@ -1125,4 +1125,85 @@ struct DeskSetTests {
         #expect(rig.placed(on: .phone) == nil)
         #expect(rig.windows.window(back.key)?.frame == ghosttyHome)
     }
+
+    // MARK: 换窗的跨屏归属
+
+    @Test("另一块触摸屏刚放上了同 App 的新窗口：等着换窗的这块屏不重复认领，不写两份还原账")
+    func replacementSkipsWindowHeldByAnotherTouchScreen() async throws {
+        let rig = try Rig()
+        let secondWin = WindowInfo(key: WindowKey(pid: 10, id: 70), app: ghostty.app, bundleID: ghostty.bundleID, title: "~/other")
+        let secondHome = CGRect(x: 240, y: 120, width: 700, height: 600)
+        let fresh = WindowInfo(key: WindowKey(pid: 10, id: 71), app: ghostty.app, bundleID: ghostty.bundleID, title: "~/fresh")
+        let freshHome = CGRect(x: 75, y: 55, width: 900, height: 650)
+        rig.windows.add(secondWin.key, frame: secondHome, info: secondWin)
+        await rig.readyTwo()
+        await rig.pull(ghostty)
+        rig.set.pull(secondWin, on: second)
+        await rig.set.idle()
+        rig.windows.vanish(secondWin.key)
+        rig.desk.verifyPlacement()
+        await rig.set.idle()
+
+        rig.windows.add(fresh.key, frame: freshHome, info: fresh)
+        await rig.pull(fresh)
+        rig.desk.checkReturns()
+        await rig.set.idle()
+        #expect(rig.placed(on: .phone) == fresh)
+        #expect(rig.placed(on: second) == nil)
+        #expect(rig.record(of: .phone)?.original == freshHome)
+        #expect(rig.record(of: second) == nil)
+
+        rig.set.putBack(on: .phone)
+        rig.set.putBack(on: second)
+        await rig.set.idle()
+        #expect(rig.windows.window(fresh.key)?.frame == freshHome)
+    }
+
+    @Test("桌面模式屏上挪过来的新窗口：等着换窗的触摸屏不抢走")
+    func replacementSkipsWindowBroughtToDesktopScreen() async throws {
+        let rig = try Rig()
+        let fresh = WindowInfo(key: WindowKey(pid: 10, id: 71), app: ghostty.app, bundleID: ghostty.bundleID, title: "~/fresh")
+        let freshHome = CGRect(x: 75, y: 55, width: 900, height: 650)
+        await rig.readyTwo(.desktop)
+        await rig.pull(ghostty)
+        rig.windows.vanish(ghostty.key)
+        rig.desk.verifyPlacement()
+        await rig.set.idle()
+
+        rig.windows.add(fresh.key, frame: freshHome, info: fresh)
+        rig.set.pull(fresh, on: second)
+        await rig.set.idle()
+        rig.desk.checkReturns()
+        await rig.set.idle()
+        #expect(rig.placed(on: .phone) == nil)
+        #expect(rig.record(of: .phone) == nil)
+        #expect(rig.broughtKeys(on: second) == [fresh.key])
+        #expect(rig.brought(fresh, on: second)?.original == freshHome)
+    }
+
+    @Test("两块触摸屏同时等着同一个 App 换窗：只由一块屏接住，不两块屏一起认领")
+    func twoTouchScreensClaimReplacementOnce() async throws {
+        let rig = try Rig()
+        let secondWin = WindowInfo(key: WindowKey(pid: 10, id: 70), app: ghostty.app, bundleID: ghostty.bundleID, title: "~/other")
+        let secondHome = CGRect(x: 240, y: 120, width: 700, height: 600)
+        let fresh = WindowInfo(key: WindowKey(pid: 10, id: 71), app: ghostty.app, bundleID: ghostty.bundleID, title: "~/fresh")
+        let freshHome = CGRect(x: 75, y: 55, width: 900, height: 650)
+        rig.windows.add(secondWin.key, frame: secondHome, info: secondWin)
+        await rig.readyTwo()
+        await rig.pull(ghostty)
+        rig.set.pull(secondWin, on: second)
+        await rig.set.idle()
+        rig.windows.vanish(ghostty.key)
+        rig.windows.vanish(secondWin.key)
+        rig.desk.verifyPlacement()
+        await rig.set.idle()
+
+        rig.windows.add(fresh.key, frame: freshHome, info: fresh)
+        rig.desk.checkReturns()
+        await rig.set.idle()
+        #expect(rig.placed(on: .phone) == fresh)
+        #expect(rig.placed(on: second) == nil)
+        #expect(rig.record(of: .phone)?.original == freshHome)
+        #expect(rig.record(of: second) == nil)
+    }
 }

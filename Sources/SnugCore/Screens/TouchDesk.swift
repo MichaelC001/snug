@@ -51,6 +51,7 @@ final class TouchDesk: Desk {
     func place(_ window: WindowInfo, zoom: Bool = true, from handover: Handover? = nil) async {
         let started = timeline.now
         guard let display = readyDisplay(for: "放 \(window.label)") else { return setNotice(.screenNotReady) }
+        replaced = nil
         if placement?.window.key == window.key {
             await reveal()
             return
@@ -326,6 +327,7 @@ final class TouchDesk: Desk {
     }
 
     func returnAll() async {
+        replaced = nil
         _ = await returnToOriginal()
     }
 
@@ -389,26 +391,23 @@ final class TouchDesk: Desk {
         placement = p
     }
 
-    /// 刚在 Snug 之外没了的窗口，它的 App 开出了新窗口（不在放上来时就有的那些里）：接着放上来。
-    /// 用户已经放了别的窗口、或等满了，就不再等
-    func followReplacement() async {
-        guard let r = replaced else { return }
-        guard placement == nil, timeline.now < r.until else {
+    /// 刚在 Snug 之外没了的窗口，它的 App 换没换上新窗口（不在放上来时就有的那些、也不在 skip 里的）：
+    /// 交回候选窗口，由 DeskSet 统一把关跨屏归属后再放上来。用户已经放了别的窗口、等满了或屏不要了，就不再等
+    func nextReplacement(excluding skip: Set<WindowKey>) async -> WindowInfo? {
+        guard let r = replaced else { return nil }
+        guard placement == nil, wanted, timeline.now < r.until else {
             replaced = nil
-            return
+            return nil
         }
-        guard screens.display(id) != nil, let next = await windows.shownWindows(of: r.pid).first(where: { !r.known.contains($0.key) }) else { return }
-        Log.info("\(next.app) 换了个窗口，接着放上屏：\(next.label)")
-        if await placeOnItsOwn(next) { replaced = nil }
+        guard screens.display(id) != nil else { return nil }
+        return await windows.shownWindows(of: r.pid).first { !r.known.contains($0.key) && !skip.contains($0.key) }
     }
 
-    /// 后台自动放上屏（App 换了个窗口、窗口回到了屏上）：用户已经点了别的动作就让出，返回 false；
+    /// 后台自动放上屏（App 换了个窗口、窗口回到了屏上）：用户已经点了别的动作就让出；
     /// 照放窗口的样子显示「正在打开」
-    @discardableResult
-    func placeOnItsOwn(_ window: WindowInfo) async -> Bool {
-        guard state.work == nil else { return false }
+    func placeOnItsOwn(_ window: WindowInfo) async {
+        guard state.work == nil else { return }
         await perform(.placing(window)) { await place(window) }
-        return true
     }
 
     // MARK: 字号

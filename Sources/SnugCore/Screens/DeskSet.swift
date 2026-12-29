@@ -661,8 +661,18 @@ public final class DeskSet {
         guard touchDesks.contains(where: \.watchesReplacement) || !env.leftBehind.isEmpty,
               desks.values.allSatisfy({ $0.state.work == nil }) else { return }
         lane.runCoalesced("returns") {
-            for desk in self.touchDesks { await desk.followReplacement() }
+            await self.followReplacements()
             await self.takeBackReturned()
+        }
+    }
+
+    /// 刚在 Snug 之外没了的窗口，它的 App 换了新窗口就接着放上屏。跨屏归属和退出状态在这里统一把关，不抢别的屏的窗口
+    private func followReplacements() async {
+        for desk in touchDesks where desk.watchesReplacement {
+            guard let next = await desk.nextReplacement(excluding: claimedWindows()),
+                  desk.wanted, desk.state.work == nil, !state.quitting.contains(next.key.pid) else { continue }
+            Log.info("\(next.app) 换了个窗口，接着放上屏：\(next.label)")
+            await desk.placeOnItsOwn(next)
         }
     }
 
@@ -670,11 +680,7 @@ public final class DeskSet {
     /// 接着放着（手机上关掉又重开）；否则放回原位，字号随窗口回来的一起缩回。一次只还一笔，还不成（App 没响应）下一拍再试
     private func takeBackReturned() async {
         await env.leftBehind.repayAppWideZoom()
-        // 各屏还放着的、还原账上还欠着的窗口（放回时 App 卡住）归那本账还，别被别的账认走。
-        // 屏撤了账还在（远程结束时 App 卡着）：按 placed/ 下的账算，不只看还在的屏
-        let owed = PlacedRecords(paths: env.paths).screens().compactMap { RestoreRecord<PlacedRecord>(url: env.paths.placedRecord(for: $0)).pending()?.window }
-        let skip = Set(touchDesks.compactMap(\.placedWindow) + owed)
-        guard let back = await env.leftBehind.nextReturn(skip: skip) else { return }
+        guard let back = await env.leftBehind.nextReturn(skip: claimedWindows()) else { return }
         let center = CGPoint(x: back.frame.midX, y: back.frame.midY)
         // 屏在不等于还在远程：常驻的主屏远程结束后还在，这时回来的窗口放回原位
         if screens.isRemote, let id = screens.screen(at: center), let desk = desks[id] as? TouchDesk, desk.awaitsReturn {
@@ -683,6 +689,14 @@ public final class DeskSet {
             return
         }
         await env.leftBehind.repay(back.owed, window: back.window, to: screens.currentFrame(back.owed.record.original))
+    }
+
+    /// 已经归某块屏管的窗口：各屏此刻放着、挪着的，以及盘上还没销掉的还原账（放回时 App 卡住、屏撤了账还在）。
+    /// 自动换窗和还账都跳过它们，不让两块屏认走同一个窗口
+    private func claimedWindows() -> Set<WindowKey> {
+        let owed = PlacedRecords(paths: env.paths).screens()
+            .compactMap { RestoreRecord<PlacedRecord>(url: env.paths.placedRecord(for: $0)).pending()?.window }
+        return desks.values.reduce(into: Set(owed)) { $0.formUnion($1.held) }
     }
 
     /// 退出前：放回窗口、撤掉所有屏，做完才返回
