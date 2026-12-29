@@ -306,7 +306,7 @@ public final class ScreenSet {
         await windows.restore(Self.following(homes, from: was, to: at), except: placedWindows())
     }
 
-    /// 方向也按「这组屏幕」记，屏幕组合一变就套用（PR #97 报告加屏后横屏成了竖屏）。转着的时候系统只列出那个方向的模式，
+    /// 方向也按「这组屏幕」记，屏幕组合一变就套用（PR #97：内建屏单独用时 0 度，和手机屏一起时 90 度）。转着的时候系统只列出那个方向的模式，
     /// 原来的模式设不回去，所以先转回来；转回来后系统自己用回原来的模式（12-28 用外接屏实测）
     private func restoreRotations(_ before: Surroundings, after change: String) async {
         func rotations() -> [DisplayID: Int] {
