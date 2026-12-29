@@ -268,18 +268,33 @@ struct DeskAppTests {
         #expect(await rig.apps.isRunning(pid: 10) == false)
     }
 
-    @Test("对话框里点了取消：App 还在，不再盯、不提示")
+    @Test("对话框里点了取消：App 还在，不再盯、不提示；询问期间不拦关闭按钮，取消后恢复拦截")
     func quitCanceled() async throws {
         let rig = try Rig()
         await rig.ready()
         let app = rig.apps.run(notesApp, pid: 13, windows: [notes])
         rig.apps.onQuit(notesApp, .asks(notes.key.id, answer: .cancel(after: 5)))
+        var sawAsking = false
+        var closeButtonWhileAsking: CloseButton?
+        rig.desk.onChange = { state in
+            if state.placed?.window == notes, state.quitting.contains(13) {
+                sawAsking = true
+                if let button = state.closeButton { closeButtonWhileAsking = button }
+            }
+        }
         rig.desk.quit(app)
         await rig.desk.idle()
+        #expect(sawAsking)
+        #expect(closeButtonWhileAsking == nil)
         #expect(await rig.apps.isRunning(pid: 13))
         #expect(rig.desk.state.quitting.isEmpty)
         #expect(rig.desk.state.notice == nil)
         #expect(rig.journal.all.filter { $0.hasPrefix("quit") } == ["quit 13"])
+        #expect(rig.desk.state.closeButton?.window == notes.key.id)
+        rig.desk.showList()
+        rig.desk.returnToPlaced()
+        await rig.desk.idle()
+        #expect(rig.desk.state.closeButton?.window == notes.key.id)
     }
 
     @Test("退出卡住：等满 10 秒还没退、也没有对话框，提示可以强制退出；强制退出后 App 没了")
@@ -455,16 +470,64 @@ struct DeskAppTests {
         #expect(rig.desk.state.notice == nil)
     }
 
-    @Test("关窗口时对话框里点了取消：窗口留着，不提示")
+    @Test("关窗口时对话框里点了取消：窗口留着，不提示；询问期间不拦关闭按钮，取消后恢复拦截")
     func closeCanceled() async throws {
         let rig = try Rig()
         await rig.ready()
         rig.windows.onClose(finder.key, .asks(after: 4, save: false))
+        var sawAsking = false
+        var closeButtonWhileAsking: CloseButton?
+        rig.desk.onChange = { state in
+            if state.placed?.window == finder, state.closing.contains(finder.key) {
+                sawAsking = true
+                if let button = state.closeButton { closeButtonWhileAsking = button }
+            }
+        }
         rig.desk.close(finder)
         await rig.desk.idle()
+        #expect(sawAsking)
+        #expect(closeButtonWhileAsking == nil)
         #expect(rig.windows.window(finder.key) != nil)
         #expect(rig.desk.state.closing.isEmpty)
         #expect(rig.desk.state.notice == nil)
+        #expect(rig.desk.state.closeButton?.window == finder.key.id)
+        rig.desk.showList()
+        rig.desk.returnToPlaced()
+        await rig.desk.idle()
+        #expect(rig.desk.state.closeButton?.window == finder.key.id)
+    }
+
+    @Test("常驻主屏上正挂着询问对话框时远程结束：不再盯着后恢复关闭按钮拦截")
+    func persistentMainRestoresCloseButtonWhenSessionEnds() async throws {
+        let rig = try Rig()
+        var main = rig.desk.wish
+        main.main = true
+        rig.desk.setRemote(true)
+        rig.set.setWishes([main])
+        await rig.set.idle()
+        rig.windows.onClose(finder.key, .asks(after: 100, save: false))
+        var ended = false
+        var closeButtonWhileAsking: CloseButton?
+        rig.desk.onChange = { state in
+            if state.placed?.window == finder, state.closing.contains(finder.key) {
+                if let button = state.closeButton { closeButtonWhileAsking = button }
+                if !ended {
+                    ended = true
+                    rig.desk.setRemote(false)
+                }
+            }
+        }
+        rig.desk.close(finder)
+        await rig.set.idle()
+        #expect(ended)
+        #expect(closeButtonWhileAsking == nil)
+        #expect(rig.desk.state.placed?.window == finder)
+        #expect(rig.desk.state.closing.isEmpty)
+        #expect(rig.desk.state.closeButton?.window == finder.key.id)
+        rig.desk.showList()
+        rig.desk.returnToPlaced()
+        await rig.set.idle()
+        #expect(rig.desk.state.closeButton?.window == finder.key.id)
     }
 
     @Test("按了关闭却一直不关、也不问：等满 5 秒提示无响应")

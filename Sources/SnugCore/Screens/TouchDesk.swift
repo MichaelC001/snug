@@ -181,11 +181,7 @@ final class TouchDesk: Desk {
         // App 关窗时存下的就是这个大小：窗口在 Snug 之外没了，凭它认出回来的是不是它
         p.record.filled = got
         write(p.record)
-        if p.asking {
-            view.closeButton = nil
-        } else {
-            view.closeButton = await windows.closeButton(p.window.key).map { CloseButton(frame: $0, window: p.window.key.id, windowFrame: got) }
-        }
+        view.closeButton = p.asking ? nil : await readCloseButton(for: p.window.key, in: got)
         // 原点已落在区域上（moveOnto），尺寸大于区域就是被 App 的最小尺寸夹住了
         guard let current = screens.width(id) else { return got }
         let width = screenFit.width(toFit: got.size, in: area.size, at: current)
@@ -403,6 +399,14 @@ final class TouchDesk: Desk {
         return await windows.shownWindows(of: r.pid).first { !r.known.contains($0.key) && !skip.contains($0.key) }
     }
 
+    /// 询问对话框结束了（点了取消，或不再盯着这个请求）：恢复这个窗口的关闭按钮拦截
+    func finishAsking(_ window: WindowKey) async {
+        guard var p = placement, p.asking, p.window.key == window else { return }
+        p.asking = false
+        placement = p
+        if let frame = p.settled?.frame { view.closeButton = await readCloseButton(for: window, in: frame) }
+    }
+
     /// 后台自动放上屏（App 换了个窗口、窗口回到了屏上）：用户已经点了别的动作就让出；
     /// 照放窗口的样子显示「正在打开」
     func placeOnItsOwn(_ window: WindowInfo) async {
@@ -449,6 +453,10 @@ final class TouchDesk: Desk {
 
     // MARK: 小工具
 
+    private func readCloseButton(for window: WindowKey, in frame: CGRect) async -> CloseButton? {
+        await windows.closeButton(window).map { CloseButton(frame: $0, window: window.id, windowFrame: frame) }
+    }
+
     /// 铺满了没有、用的哪一档。没铺满是 App 要的比最宽一档还宽，或者换档没成（见前面的日志）
     private func describeFill(_ got: CGRect, in area: CGRect?, width: Int) -> String {
         let screen = width == screenFit.baseWidth ? "" : "（屏 \(width) 宽）"
@@ -474,6 +482,6 @@ private struct Placement {
     var settled: (frame: CGRect, width: Int)?
     /// 放上来时它的 App 已经开着的其它窗口：它在 Snug 之外没了以后，不在这里面的才算 App 换上的新窗口
     var known: Set<WindowKey> = []
-    /// 在问用户的窗口（挂着「要存储吗」）：不调字号，也不拦它的关闭按钮
+    /// 在问用户的窗口（挂着「要存储吗」）：不调字号，也不拦它的关闭按钮；询问结束且窗口没关掉时恢复
     var asking = false
 }

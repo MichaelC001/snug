@@ -514,8 +514,9 @@ public final class DeskSet {
     private func watchQuit(_ app: RunningApp, from id: ScreenID) {
         watcher.watch(.quit(app.pid)) {
             defer { self.state.quitting.remove(app.pid) }
-            let answer = await self.watcher.awaitAnswer(from: app.pid, within: Self.quitWait, done: { await !self.apps.isRunning(pid: app.pid) },
-                                                        ask: self.asking(on: id))
+            let answer = await self.awaitAnswer(from: app.pid, on: id, within: Self.quitWait) {
+                await !self.apps.isRunning(pid: app.pid)
+            }
             guard !Task.isCancelled else { return }
             switch answer {
             case .done:
@@ -544,11 +545,11 @@ public final class DeskSet {
     private func watchClose(_ window: WindowInfo, hides: Bool, from id: ScreenID) {
         watcher.watch(.close(window.key)) {
             defer { self.state.closing.remove(window.key) }
-            let answer = await self.watcher.awaitAnswer(from: window.key.pid, within: Self.closeWait, done: {
+            let answer = await self.awaitAnswer(from: window.key.pid, on: id, within: Self.closeWait) {
                 guard await self.windows.exists(window.key) else { return true }
                 guard await !self.windows.isShown(window.key) else { return false }
                 return hides ? true : await self.windows.withdrawn(window.key)
-            }, ask: self.asking(on: id))
+            }
             guard !Task.isCancelled else { return }
             switch answer {
             case .done:
@@ -562,12 +563,17 @@ public final class DeskSet {
         }
     }
 
-    /// App 在问用户：把问的那个窗口放上发起的那块屏，在手机上就能答
-    private func asking(on id: ScreenID) -> (WindowInfo) async -> Void {
-        { [self] window in
+    /// 盯着退出、关窗请求的结果；App 在问用户就把问的那个窗口放上发起的那块屏，没关掉（点了取消、中途不盯了）时恢复关闭按钮拦截
+    private func awaitAnswer(from pid: Int32, on id: ScreenID, within seconds: TimeInterval,
+                             done: () async -> Bool) async -> RequestWatcher.Answer {
+        var asked: WindowKey?
+        let answer = await watcher.awaitAnswer(from: pid, within: seconds, done: done) { window in
+            asked = window.key
             Log.info("\(window.app) 在问，把 \(window.label) 放上屏（\(id)）")
-            await placeAsking(window, on: id)
+            await self.placeAsking(window, on: id)
         }
+        if answer != .done, let asked { finishAsking(asked, on: id) }
+        return answer
     }
 
     /// 排进队里再放，轮到它时才显示「正在打开」
@@ -577,6 +583,13 @@ public final class DeskSet {
             guard let desk = self.desks[id] else { return }
             await desk.perform(.placing(window)) { await self.place(window, on: desk, zoom: false) }
         }.value
+    }
+
+    private func finishAsking(_ window: WindowKey, on id: ScreenID) {
+        lane.run {
+            guard let desk = self.desks[id] as? TouchDesk else { return }
+            await desk.finishAsking(window)
+        }
     }
 
     // MARK: 定期和屏幕变化
