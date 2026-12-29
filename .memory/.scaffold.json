@@ -1,0 +1,10 @@
+{
+  "note": "由 skills-scaffolding 维护的同步记录，不是记忆，请勿手改；去掉某条种子可让它在下次同步时写回",
+  "seeds": {
+    "mcp-tools.md": "3d4149016cf1",
+    "skill-library.md": "6323a0686308",
+    "skill-routing-frontend.md": "be6f7769a1ba",
+    "skill-routing-general.md": "4d3fcbb81609",
+    "skill-routing-ios.md": "26ae7b416282"
+  }
+}

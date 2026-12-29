@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: reference
   origin: skills-scaffolding
-  scaffold_sha: 7411eba2d7da
+  scaffold_sha: ea063f1a56c8
 ---
 
 下列场景**主动**调用对应 skill，无需等待用户点名。
@@ -14,7 +14,7 @@ metadata:
 - **修改完成后自行取得证据再交付**：`zephyr-ios-verify-loop`
   - 先检查工具链，不以"本地无法验证"为由跳过
   - 按层取证：编译 / 本地同镜像服务 / 模拟器点击驱动 AXe / 手势探针 / 接口正反边界样本 / 只读 SQL 对账
-  - 以双轨审查覆盖自验遗漏，按规格报告证据；含 20 余条实测问题
+  - 按规格报告证据；双轨审查仅在用户要求时进行；含 20 余条实测问题
 - **iOS 全流程**（需 `ios-swift-skills` 插件，上游目前无法安装）：
   - 模拟器调试：`ios-debugger-agent`
   - 性能：`swiftui-performance-audit` / `native-app-profiling`
