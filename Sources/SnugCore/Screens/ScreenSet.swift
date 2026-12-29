@@ -75,9 +75,10 @@ public final class ScreenSet {
     /// 远程结束（UU 已经还原）、只剩常驻的屏（设为主屏的那块）、屏都醒着时，把别的屏此刻的模式写进永久配置：
     /// 系统按「这组屏幕」记模式，被写坏的正是留下的这一组
     private var persistOwed = false
-    /// 被 macOS 转了方向、没能转回来的别的屏，和它们原来的角度：此刻的角度和模式都不是用户的，不能当成要恢复的样子，也不能写进永久配置。
-    /// 只记角度：那时的模式可能是远控临时改的，转回来后用哪个模式由系统定
-    private var turned: [DisplayID: Int] = [:]
+    /// 被 macOS 转了方向、没能转回来的别的屏：原来的角度，和停在的角度（变了就是有人又转过，不再算）。
+    /// 转着时的角度、模式、窗口位置都不是用户的，不能当成要恢复的样子，也不能写进永久配置。
+    /// 只记角度：原来的模式可能是远控临时改的，转回来后用哪个模式由系统定
+    private var turned: [DisplayID: (original: Int, stuck: Int)] = [:]
     /// 合着盖还亮着的内建屏，和从什么时候起没看到它（见 recoverBuiltin）
     private var builtin: (display: DisplayID, missingSince: TimeInterval?)?
 
@@ -265,12 +266,12 @@ public final class ScreenSet {
 
     /// 记下来，别的屏的模式也写进日志：出了问题能分清是换屏幕组合时被拨动的，还是之前就是这样
     private func surroundings(before change: String) async -> Surroundings {
-        let others = displays.otherDisplays().map { display in
-            var display = display
-            display.rotation = turned[display.id] ?? display.rotation
-            return display
+        var others = displays.otherDisplays()
+        Log.info("\(change)前别的屏：\(others.isEmpty ? "没有" : others.map { "\($0.name) \($0.mode)\($0.rotation == 0 ? "" : " 转了 \($0.rotation)°")" }.joined(separator: "、"))")
+        for (i, display) in others.enumerated() {
+            guard let turn = turned[display.id] else { continue }
+            if display.rotation == turn.stuck { others[i].rotation = turn.original } else { turned[display.id] = nil }
         }
-        Log.info("\(change)前别的屏：\(others.isEmpty ? "没有" : others.map { "\($0.name) \($0.mode)" }.joined(separator: "、"))")
         let snug = Dictionary(uniqueKeysWithValues: live.values.compactMap { v in displays.bounds(v.display).map { (v.display, $0) } })
         return Surroundings(windows: await windows.snapshot(), others: others, snug: snug)
     }
@@ -280,7 +281,7 @@ public final class ScreenSet {
     private func settle(_ before: Surroundings, after change: String, permanently: Bool) async {
         await timeline.sleep(Self.topologySettle)
         await recoverBuiltin()
-        // 换之前就转着的，记下的模式不是用户的；现在还转着的，列不出原来的模式。都不去设
+        // 换之前就转着的，记下的模式、窗口位置不是用户的；现在还转着的，列不出原来的模式，也放不下原来的窗口。都留给系统安置
         var skipped = Set(turned.keys)
         await restoreRotations(before, after: change)
         skipped.formUnion(turned.keys)
@@ -300,11 +301,13 @@ public final class ScreenSet {
             was[display] = bounds
             at[display] = displays.bounds(display)
         }
-        await windows.restore(Self.following(before.windows, from: was, to: at), except: placedWindows())
+        let left = before.others.filter { skipped.contains($0.id) }.map(\.bounds)
+        let homes = before.windows.filter { window in !left.contains { $0.contains(CGPoint(x: window.value.midX, y: window.value.midY)) } }
+        await windows.restore(Self.following(homes, from: was, to: at), except: placedWindows())
     }
 
-    /// 方向也按「这组屏幕」记，屏幕组合一变就套用（PR #97：加手机屏时内建屏被转了 90 度）。转着的时候系统只列出那个方向的模式，
-    /// 原来的模式设不回去，所以先转回来；转回来后系统自己用回原来的模式（12-28 实测）
+    /// 方向也按「这组屏幕」记，屏幕组合一变就套用（PR #97 报告加屏后横屏成了竖屏）。转着的时候系统只列出那个方向的模式，
+    /// 原来的模式设不回去，所以先转回来；转回来后系统自己用回原来的模式（12-28 用外接屏实测）
     private func restoreRotations(_ before: Surroundings, after change: String) async {
         func rotations() -> [DisplayID: Int] {
             Dictionary(displays.otherDisplays().map { ($0.id, $0.rotation) }, uniquingKeysWith: { first, _ in first })
@@ -321,7 +324,7 @@ public final class ScreenSet {
         let settled = rotations()
         for was in before.others {
             guard let rotation = settled[was.id] else { continue }
-            turned[was.id] = rotation == was.rotation ? nil : was.rotation
+            turned[was.id] = rotation == was.rotation ? nil : (was.rotation, rotation)
         }
     }
 

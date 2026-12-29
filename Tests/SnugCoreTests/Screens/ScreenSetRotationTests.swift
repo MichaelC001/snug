@@ -3,7 +3,7 @@ import Foundation
 import Testing
 @testable import SnugCore
 
-// 加屏、撤屏不动别的屏的方向（PR #97）。macOS 给每组屏幕各记一份方向，屏幕组合一变就套用：加手机屏时内建屏被转成竖的。
+// 加屏、撤屏不动别的屏的方向（起因是 PR #97：加手机屏后内建屏成了竖的）。macOS 给每组屏幕各记一份方向，屏幕组合一变就套用。
 // 转着的时候系统只列出竖的模式，原来的横屏模式设不回去，要先转回来
 
 private let landscape = ScreenMode(ioModeID: 8, width: 1440, height: 900, pixelWidth: 2880, pixelHeight: 1800, refreshRate: 60)
@@ -140,6 +140,60 @@ struct ScreenSetRotationTests {
         await rig.desk.idle()
         #expect(!rig.journal.all.contains { $0.hasPrefix("mode") })
         #expect(rig.displays.others == [1: landscape])
+    }
+
+    @Test("没能转回来、右边接着外接屏：内建屏上的窗口留给系统安置，不按横屏时的位置放到外接屏上去")
+    func failedRotationKeepsWindowsOnTheirDisplay() async throws {
+        let rig = try Rig()
+        let squeezed = CGRect(x: 400, y: 100, width: 500, height: 600)
+        rig.displays.others = [1: landscape, 5: external]
+        rig.displays.otherBounds = [1: home, 5: CGRect(x: 1440, y: 0, width: 1920, height: 1080)]
+        rig.windows.setFrame(ghostty.key, CGRect(x: 900, y: 100, width: 500, height: 600))
+        rig.displays.rotateFails = true
+        rig.displays.onCreate = { [unowned displays = rig.displays, unowned windows = rig.windows] in
+            displays.turn(1, to: 90)
+            displays.otherBounds[5]?.origin.x = 900
+            windows.setFrame(ghostty.key, squeezed)
+        }
+        rig.desk.setWanted(true)
+        await rig.desk.idle()
+        #expect(rig.windows.window(ghostty.key)?.frame == squeezed)
+        rig.displays.onRetire = { [unowned displays = rig.displays] in
+            displays.turn(1, to: 0)
+            displays.otherBounds[5]?.origin.x = 1440
+        }
+        rig.desk.setWanted(false)
+        await rig.desk.idle()
+        #expect(rig.windows.window(ghostty.key)?.frame == squeezed)
+    }
+
+    @Test("没能转回来，撤屏时系统自己转回来、把窗口也放宽了：不按转着时的样子再压窄")
+    func keepsWindowsWidenedBySystem() async throws {
+        let rig = try turnedRig()
+        let full = CGRect(x: 0, y: 31, width: 1440, height: 869)
+        rig.displays.rotateFails = true
+        await rig.ready()
+        rig.windows.setFrame(ghostty.key, CGRect(x: 0, y: 31, width: 900, height: 869))
+        rig.displays.onRetire = { [unowned displays = rig.displays, unowned windows = rig.windows] in
+            displays.turn(1, to: 0)
+            windows.setFrame(ghostty.key, full)
+        }
+        rig.desk.setWanted(false)
+        await rig.desk.idle()
+        #expect(rig.windows.window(ghostty.key)?.frame == full)
+    }
+
+    @Test("没能转回来之后，用户自己又转成了别的角度：照用户的，不再转回最初的样子")
+    func keepsAngleChosenLater() async throws {
+        let rig = try turnedRig()
+        rig.displays.rotateFails = true
+        await rig.ready()
+        rig.displays.rotateFails = false
+        rig.displays.turn(1, to: 270)
+        rig.desk.setWanted(false)
+        await rig.desk.idle()
+        #expect(!rig.journal.all.contains { $0.hasPrefix("rotate") })
+        #expect(rig.displays.rotations == [1: 270])
     }
 
     @Test("加屏时没能转回来，下次换屏幕组合再转一次")
