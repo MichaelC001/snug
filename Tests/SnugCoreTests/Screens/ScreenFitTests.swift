@@ -10,7 +10,7 @@ struct ScreenFitTests {
     private let baseArea = CGSize(width: 540, height: 897)
     private let fit = ScreenFit.standard
 
-    @Test("UU 把手机屏转成横向后，540 和 1080 档按旋转后的尺寸换档")
+    @Test("远控把手机屏转成横向后，540 和 1080 档按旋转后的尺寸换档")
     func rotatedPhoneModes() {
         let phone = ScreenFit(device: DeviceScreen(width: 1290, height: 2796, points: 430), kind: .phone,
                               orientation: .portrait, viewport: RemoteViewport(phonePortrait: .init(vertical: 182)))
