@@ -76,15 +76,18 @@ public struct OtherDisplay: Equatable, Sendable {
     public var bounds: CGRect
     /// 转了多少度（0、90、180、270）。转了 90、270 度时，模式和 bounds 都是转过以后的宽高
     public var rotation: Int
+    /// 是不是 Mac 自己的内建屏：换屏后已经回到横屏时，不再按远控留下的竖屏转回去
+    public var builtin: Bool
     /// 睡着了（Mac 锁屏后几秒显示器就睡）：这时改不了模式
     public var asleep: Bool
 
-    public init(id: DisplayID, name: String, mode: ScreenMode, bounds: CGRect, rotation: Int = 0, asleep: Bool = false) {
+    public init(id: DisplayID, name: String, mode: ScreenMode, bounds: CGRect, rotation: Int = 0, builtin: Bool = false, asleep: Bool = false) {
         self.id = id
         self.name = name
         self.mode = mode
         self.bounds = bounds
         self.rotation = rotation
+        self.builtin = builtin
         self.asleep = asleep
     }
 }

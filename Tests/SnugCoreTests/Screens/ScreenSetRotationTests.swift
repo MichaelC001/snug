@@ -19,6 +19,7 @@ struct ScreenSetRotationTests {
         let rig = try Rig()
         rig.displays.others = [1: landscape]
         rig.displays.otherBounds = [1: home]
+        rig.displays.builtin = (1, landscape)
         rig.displays.onCreate = { [unowned displays = rig.displays] in displays.turn(1, to: 90) }
         return rig
     }
@@ -86,31 +87,40 @@ struct ScreenSetRotationTests {
         #expect(rig.displays.others == [1: landscape])
     }
 
-    @Test("远控把主屏转成竖的、断开时转回来：先后落在两组屏幕名下，撤屏后主屏仍是横的，下次远程也不再转")
+    @Test("远控在加屏前把内建屏转成竖的：加屏切入横屏组时不再转回竖屏，即使断开没转回，撤屏后两组都回到横屏")
     func remoteTurnsMainScreen() async throws {
         let rig = try Rig()
+        let full = CGRect(x: 0, y: 31, width: 1440, height: 869)
+        let narrow = CGRect(x: 0, y: 31, width: 900, height: 869)
         rig.displays.others = [1: landscape]
         rig.displays.otherBounds = [1: home]
+        rig.displays.builtin = (1, landscape)
         // macOS 给「没有 Snug 屏」和「有 Snug 屏」两组各记一个方向，谁转的都记到此刻这组名下
         var alone = 0, together = 0
-        rig.displays.onCreate = { [unowned displays = rig.displays] in displays.turn(1, to: together) }
+        rig.displays.onCreate = { [unowned displays = rig.displays, unowned windows = rig.windows] in
+            displays.turn(1, to: together)
+            if together == 0 { windows.setFrame(ghostty.key, full) }
+        }
         rig.displays.onRetire = { [unowned displays = rig.displays] in displays.turn(1, to: alone) }
         let angle = { [unowned displays = rig.displays] in displays.rotations[1] ?? 0 }
 
-        // 远控一连上就转成竖的，Snug 随后才加屏：远程中照远控的
+        // 远控一连上就转成竖的，Snug 随后才加屏：切到横屏组时保留横屏，不把竖屏扩散到双屏组，也不再把放宽的窗口压窄
         rig.displays.turn(1, to: 90)
+        rig.windows.setFrame(ghostty.key, narrow)
         alone = 90
         rig.desk.setWanted(true)
         await rig.desk.idle()
-        #expect(angle() == 90)
+        #expect(angle() == 0)
+        #expect(!rig.journal.all.contains { $0.hasPrefix("rotate") || $0.hasPrefix("mode") })
+        #expect(rig.windows.window(ghostty.key)?.frame == full)
         together = angle()
 
-        // 远控断开时转回横的，Snug 随后才撤屏：系统套用「没有 Snug 屏」那组记着的竖屏，要转回来
-        rig.displays.turn(1, to: 0)
-        together = 0
+        // 即使远控断开没转回，撤屏切回「没有 Snug 屏」那组记着的竖屏时也会转回 0°
+        rig.journal.clear()
         rig.desk.setWanted(false)
         await rig.desk.idle()
         #expect(rig.displays.others == [1: landscape])
+        #expect(angle() == 0)
         alone = angle()
 
         rig.journal.clear()
@@ -119,6 +129,120 @@ struct ScreenSetRotationTests {
         rig.desk.setWanted(false)
         await rig.desk.idle()
         #expect(!rig.journal.all.contains { $0.hasPrefix("rotate") })
+    }
+
+    @Test("撤屏时内建屏从竖屏回到横屏（含断开后锁屏睡着、唤醒才下线）：保留横屏，不掰回竖屏、不压窄窗口")
+    func retireKeepsBuiltinLandscapeAfterSleep() async throws {
+        let rig = try Rig()
+        let full = CGRect(x: 0, y: 31, width: 1440, height: 869)
+        rig.displays.others = [1: landscape]
+        rig.displays.otherBounds = [1: home]
+        rig.displays.builtin = (1, landscape)
+        await rig.ready()
+
+        // 远程中内建屏被转成 270°，断开后 Mac 锁屏、显示器睡着，虚拟屏等唤醒才下线
+        rig.displays.turn(1, to: 270)
+        rig.windows.setFrame(ghostty.key, CGRect(x: 0, y: 31, width: 900, height: 869))
+        rig.displays.asleep = [1]
+        rig.displays.staysOnline = true
+        rig.displays.onRetire = { [unowned displays = rig.displays, unowned windows = rig.windows] in
+            displays.turn(1, to: 0)
+            windows.setFrame(ghostty.key, full)
+        }
+        rig.desk.setWanted(false)
+        await rig.desk.idle()
+
+        // 唤醒后虚拟屏真正下线，系统切回单屏组的 0°：不再转回 270°，也不把放宽的窗口再压窄
+        rig.journal.clear()
+        rig.displays.asleep = []
+        rig.displays.goOffline(101)
+        rig.desk.settleDisplays()
+        await rig.desk.idle()
+        #expect(rig.displays.rotations[1] == nil)
+        #expect(rig.displays.others == [1: landscape])
+        #expect(rig.windows.window(ghostty.key)?.frame == full)
+        #expect(!rig.journal.all.contains { $0.hasPrefix("rotate") || $0.hasPrefix("mode") })
+    }
+
+    @Test("内建屏换屏前后都是竖屏：不动")
+    func keepsConsistentBuiltinPortrait() async throws {
+        let rig = try Rig()
+        rig.displays.others = [1: landscape]
+        rig.displays.otherBounds = [1: home]
+        rig.displays.builtin = (1, landscape)
+        rig.displays.turn(1, to: 90)
+        rig.desk.setWanted(true)
+        await rig.desk.idle()
+        rig.desk.setWanted(false)
+        await rig.desk.idle()
+        #expect(!rig.journal.all.contains { $0.hasPrefix("rotate") || $0.hasPrefix("mode") })
+        #expect(rig.displays.rotations == [1: 90])
+    }
+
+    @Test("外接竖屏被系统切回横屏时仍转回竖屏，不受内建屏规则影响")
+    func keepsExternalPortraitWhenSystemTurnsLandscape() async throws {
+        let rig = try Rig()
+        rig.displays.others = [5: external]
+        rig.displays.otherBounds = [5: CGRect(x: 0, y: 0, width: 1920, height: 1080)]
+        rig.displays.turn(5, to: 90)
+        rig.displays.onCreate = { [unowned displays = rig.displays] in displays.turn(5, to: 0) }
+        rig.desk.setWanted(true)
+        await rig.desk.idle()
+        #expect(rig.journal.all == ["snapshot", "create", "rotate 5 90", "restore"])
+        #expect(rig.displays.rotations == [5: 90])
+    }
+
+    @Test("内建屏回到横屏时，三屏场景跳过旧排布不把外接屏挪歪，外接屏上的窗口仍跟着平移，同时被转的外接屏照旧转回")
+    func skipsPositionRestoreWhenOrientationChanged() async throws {
+        let rig = try Rig()
+        let left = CGRect(x: -1920, y: 0, width: 1920, height: 1080)
+        let rightBefore = CGRect(x: 900, y: 900, width: 1920, height: 1080)
+        let rightAfter = CGRect(x: 1440, y: 0, width: 1920, height: 1080)
+        rig.displays.others = [1: landscape, 4: external, 5: external]
+        rig.displays.otherBounds = [1: home, 4: left, 5: rightBefore]
+        rig.displays.builtin = (1, landscape)
+        rig.displays.turn(1, to: 90)   // 内建屏 900x1440，右屏贴在 (900, 900)
+        rig.windows.setFrame(finder.key, CGRect(x: 1000, y: 1000, width: 800, height: 500))
+        rig.displays.onCreate = { [unowned displays = rig.displays, unowned windows = rig.windows] in
+            displays.turn(1, to: 0)    // 内建屏回到 1440x900
+            displays.turn(4, to: 90)   // 左外接屏被系统转歪
+            displays.otherBounds[5] = rightAfter
+            windows.setFrame(finder.key, CGRect(x: 1540, y: 100, width: 800, height: 500))
+        }
+        rig.desk.setWanted(true)
+        await rig.desk.idle()
+        #expect(rig.displays.rotations[1] == nil)
+        #expect(rig.displays.rotations[4] == nil)
+        #expect(rig.displays.otherBounds[5] == rightAfter)
+        #expect(!rig.journal.all.contains { $0.hasPrefix("arrange") })
+        #expect(rig.windows.window(finder.key)?.frame == CGRect(x: 1540, y: 100, width: 800, height: 500))
+    }
+
+    @Test("转屏失败后系统下次自己转回横屏，三屏场景同样跳过旧排布不把外接屏挪歪")
+    func failedRotationRecoverySkipsStalePositionRestore() async throws {
+        let rig = try Rig()
+        let left = CGRect(x: -1920, y: 0, width: 1920, height: 1080)
+        let rightPortrait = CGRect(x: 900, y: 900, width: 1920, height: 1080)
+        let rightLandscape = CGRect(x: 1440, y: 0, width: 1920, height: 1080)
+        rig.displays.others = [1: landscape, 4: external, 5: external]
+        rig.displays.otherBounds = [1: home, 4: left, 5: rightLandscape]
+        rig.displays.builtin = (1, landscape)
+        rig.displays.rotateFails = true
+        rig.displays.onCreate = { [unowned displays = rig.displays] in
+            displays.turn(1, to: 90)
+            displays.otherBounds[5] = rightPortrait
+        }
+        await rig.ready()
+
+        rig.journal.clear()
+        rig.displays.onRetire = { [unowned displays = rig.displays] in
+            displays.turn(1, to: 0)
+            displays.otherBounds[5] = rightLandscape
+        }
+        rig.desk.setWanted(false)
+        await rig.desk.idle()
+        #expect(rig.displays.otherBounds[5] == rightLandscape)
+        #expect(!rig.journal.all.contains { $0.hasPrefix("arrange") })
     }
 
     @Test("用户自己竖着用的屏不碰")

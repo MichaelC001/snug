@@ -167,7 +167,7 @@ final class FakeDisplays: VirtualDisplays {
 
     func otherDisplays() -> [OtherDisplay] {
         others.sorted { $0.key < $1.key }.map { OtherDisplay(id: $0.key, name: "屏 \($0.key)", mode: $0.value, bounds: otherBounds[$0.key] ?? .zero,
-                                                           rotation: rotations[$0.key] ?? 0, asleep: asleep.contains($0.key)) }
+                                                           rotation: rotations[$0.key] ?? 0, builtin: builtin?.id == $0.key, asleep: asleep.contains($0.key)) }
     }
 
     /// 把一块别的屏转到这个角度：横竖互换时，模式和占的地方跟着互换（12-28 实测）
