@@ -266,12 +266,8 @@ public final class ScreenSet {
 
     /// 记下来，别的屏的模式也写进日志：出了问题能分清是换屏幕组合时被拨动的，还是之前就是这样
     private func surroundings(before change: String) async -> Surroundings {
-        var others = displays.otherDisplays()
+        let others = displays.otherDisplays()
         Log.info("\(change)前别的屏：\(others.isEmpty ? "没有" : others.map { "\($0.name) \($0.mode)\($0.rotation == 0 ? "" : " 转了 \($0.rotation)°")" }.joined(separator: "、"))")
-        for (i, display) in others.enumerated() {
-            guard let turn = turned[display.id] else { continue }
-            if display.rotation == turn.stuck { others[i].rotation = turn.original } else { turned[display.id] = nil }
-        }
         let snug = Dictionary(uniqueKeysWithValues: live.values.compactMap { v in displays.bounds(v.display).map { (v.display, $0) } })
         return Surroundings(windows: await windows.snapshot(), others: others, snug: snug)
     }
@@ -281,10 +277,9 @@ public final class ScreenSet {
     private func settle(_ before: Surroundings, after change: String, permanently: Bool) async {
         await timeline.sleep(Self.topologySettle)
         await recoverBuiltin()
-        // 换之前就转着的，记下的模式、排布、窗口位置不是用户的；没能转回来、或内建屏顺势回到横屏的，
-        // 换屏前后的横竖已不一致：模式和窗口留给系统安置，整批不按旧排布摆屏
-        var skipped = Set(before.others.map(\.id)).intersection(turned.keys)
-        skipped.formUnion(await restoreRotations(before, after: change))
+        // 换之前就转着的，记下的模式、窗口位置不是用户的；没能转回来、或内建屏顺势回到横屏的，
+        // 快照与现状已不一致：模式和窗口留给系统安置
+        let skipped = await restoreRotations(before, after: change)
         let now = Dictionary(displays.otherDisplays().filter { !skipped.contains($0.id) }.map { ($0.id, $0.mode) }, uniquingKeysWith: { first, _ in first })
         let drifted = before.others.compactMap { was in now[was.id].flatMap { $0.isSame(as: was.mode) ? nil : (was, $0) } }
         if !drifted.isEmpty {
@@ -294,7 +289,7 @@ public final class ScreenSet {
             for (was, _) in drifted { await displays.setMode(was.id, was.mode, permanently: permanently) }
             await timeline.sleep(Self.topologySettle)
         }
-        if skipped.isEmpty { await restorePositions(before, after: change) }
+        await restorePositions(before, after: change)
         var was = Dictionary(before.others.map { ($0.id, $0.bounds) }, uniquingKeysWith: { first, _ in first })
         var at = Dictionary(displays.otherDisplays().map { ($0.id, $0.bounds) }, uniquingKeysWith: { first, _ in first })
         for (display, bounds) in before.snug {
@@ -308,20 +303,32 @@ public final class ScreenSet {
 
     /// 方向也按「这组屏幕」记，屏幕组合一变就套用（PR #97：远控把内建屏转成竖的、断开时再转回来，Snug 的屏在这中间建、撤，两次就记到了两组名下）。转着的时候系统只列出那个方向的模式，
     /// 原来的模式设不回去，所以先转回来；转回来后系统自己用回原来的模式（12-28 用外接屏实测）。
-    /// 内建屏从竖屏回到横屏时不再转回竖屏，避免把远控留下的竖屏扩散到另一组屏幕配置；交回这次快照不能复用的屏
+    /// 内建屏从竖屏回到横屏时不再转回竖屏，避免把远控留下的竖屏扩散到另一组屏幕配置；交回这次模式与窗口快照不能复用的屏
     private func restoreRotations(_ before: Surroundings, after change: String) async -> Set<DisplayID> {
         func rotations() -> [DisplayID: Int] {
             Dictionary(displays.otherDisplays().map { ($0.id, $0.rotation) }, uniquingKeysWith: { first, _ in first })
         }
+        var skipped: Set<DisplayID> = []
+        var targets: [(was: OtherDisplay, target: Int)] = []
+        for was in before.others {
+            if let turn = turned[was.id], was.rotation == turn.stuck {
+                targets.append((was, turn.original))
+                skipped.insert(was.id)
+            } else {
+                turned[was.id] = nil
+                targets.append((was, was.rotation))
+            }
+        }
         let now = rotations()
         var accepted: [(was: OtherDisplay, now: Int)] = []
-        var drifted: [(was: OtherDisplay, now: Int)] = []
-        for was in before.others {
-            guard let current = now[was.id], current != was.rotation else { continue }
-            if Self.keepLandscape(was: was, now: current) {
+        var drifted: [(was: OtherDisplay, target: Int, now: Int)] = []
+        for (was, target) in targets {
+            guard let current = now[was.id], current != target else { continue }
+            if Self.keepLandscape(was: was, target: target, now: current) {
                 accepted.append((was, current))
+                skipped.insert(was.id)
             } else {
-                drifted.append((was, current))
+                drifted.append((was, target, current))
             }
         }
         if !accepted.isEmpty {
@@ -329,30 +336,29 @@ public final class ScreenSet {
             Log.info("\(change)后内建屏已回到横屏（\(detail)），不再转回竖屏")
         }
         if !drifted.isEmpty {
-            let detail = drifted.map { "\($0.was.name) \($0.was.rotation)° → \($0.now)°" }.joined(separator: "、")
+            let detail = drifted.map { "\($0.was.name) \($0.target)° → \($0.now)°" }.joined(separator: "、")
             Log.info("\(change)时 macOS 把别的屏转成了它给这组屏幕记的方向（\(detail)），转回\(change)前的样子")
             onTopologyChange?()
-            for (was, _) in drifted { await displays.rotate(was.id, to: was.rotation) }
+            for item in drifted { await displays.rotate(item.was.id, to: item.target) }
             await timeline.sleep(Self.topologySettle)
         }
         let settled = drifted.isEmpty ? now : rotations()
-        var skipped = Set(accepted.map(\.was.id))
-        for was in before.others {
+        for (was, target) in targets {
             guard let rotation = settled[was.id] else { continue }
-            if rotation == was.rotation || skipped.contains(was.id) || Self.keepLandscape(was: was, now: rotation) {
+            if rotation == target || Self.keepLandscape(was: was, target: target, now: rotation) {
                 turned[was.id] = nil
                 if rotation != was.rotation { skipped.insert(was.id) }
             } else {
-                turned[was.id] = (was.rotation, rotation)
+                turned[was.id] = (target, rotation)
                 skipped.insert(was.id)
             }
         }
         return skipped
     }
 
-    /// 内建屏换屏前是竖的、换屏后已经回到横屏：不再按远控留下的竖屏转回去
-    private static func keepLandscape(was: OtherDisplay, now: Int) -> Bool {
-        was.builtin && isPortrait(was.rotation) && !isPortrait(now)
+    /// 内建屏目标为竖屏、换屏后已经回到横屏：不再按远控留下的竖屏转回去
+    private static func keepLandscape(was: OtherDisplay, target: Int, now: Int) -> Bool {
+        was.builtin && isPortrait(target) && !isPortrait(now)
     }
 
     private static func isPortrait(_ rotation: Int) -> Bool {
@@ -375,6 +381,9 @@ public final class ScreenSet {
     /// 所以每次按换之前的相对位置摆回，占了原位或会悬空的新屏一起挪到最右侧让位，不依赖系统永久记住这次排布
     private func restorePositions(_ before: Surroundings, after change: String) async {
         let others = displays.otherDisplays()
+        // 有屏换屏前后实际发生了横竖互换（没转回来或内建屏顺势回到横屏）时，旧排布基于另一套宽高，整批保留系统排布
+        let wasPortrait = Dictionary(before.others.map { ($0.id, Self.isPortrait($0.rotation)) }, uniquingKeysWith: { first, _ in first })
+        guard !others.contains(where: { now in wasPortrait[now.id].map { $0 != Self.isPortrait(now.rotation) } == true }) else { return }
         // 只有本批新建、且不在原点的屏可以让位：已有的 Snug 屏上可能有窗口，原点上的屏是系统选的主屏
         var fixed: [CGRect] = []
         var added: [DisplayID: CGRect] = [:]
